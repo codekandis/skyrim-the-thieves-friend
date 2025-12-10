@@ -1,7 +1,5 @@
 scriptName ck_TTF_SCPT_SetPlayerOwnership_MCM extends SKI_ConfigBase
 
-import UI
-
 string _modName = "The Thieve's Friend"
 
 bool _isSetPlayerOwnershipOfPlayerInventoryRunning
