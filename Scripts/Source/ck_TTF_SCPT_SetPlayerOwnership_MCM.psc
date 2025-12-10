@@ -2,30 +2,30 @@ scriptName ck_TTF_SCPT_SetPlayerOwnership_MCM extends SKI_ConfigBase
 
 import UI
 
-string ck_TTF_VAR_modName = "The Thieve's Friend"
+string _modName = "The Thieve's Friend"
 
-bool ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning
-bool ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping
+bool _isSetPlayerOwnershipOfPlayerInventoryRunning
+bool _isSetPlayerOwnershipOfPlayerInventoryStopping
 
-int ck_TTF_VAR_setPlayerOwnershipHotkey
-string[] ck_TTF_VAR_excludedItemNames
+int _setPlayerOwnershipHotkey
+string[] _excludedItemNames
 
-int ck_TTF_OPT_setPlayerOwnership
-int ck_TTF_OPT_setPlayerOwnershipHotkey
+int _optionSetPlayerOwnership
+int _optionSetPlayerOwnershipHotkey
 
 event OnInit()
-    ck_TTF_FN_InitializeOnce()
+    InitializeOnce()
 endEvent
 
 event OnPlayerLoadGame()
-    ck_TTF_FN_InitializeEverytime()
+    InitializeEverytime()
 endEvent
 
 event OnConfigInit()
-    ModName = ck_TTF_VAR_modName
+    ModName = _modName
 
-    if ( ck_TTF_VAR_setPlayerOwnershipHotkey != 0 )
-        RegisterForKey( ck_TTF_VAR_setPlayerOwnershipHotkey )
+    if ( _setPlayerOwnershipHotkey != 0 )
+        RegisterForKey( _setPlayerOwnershipHotkey )
     endIf
 endEvent
 
@@ -34,20 +34,20 @@ event OnPageReset( string asPage )
 
     AddHeaderOption( "Inventory" )
 
-    if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning == true )
-        ck_TTF_OPT_setPlayerOwnership = AddTextOption( "Set Player Ownership", "Stop" )
+    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
+        _optionSetPlayerOwnership = AddTextOption( "Set Player Ownership", "Stop" )
     else
-        ck_TTF_OPT_setPlayerOwnership = AddTextOption( "Set Player Ownership", "Run" )
+        _optionSetPlayerOwnership = AddTextOption( "Set Player Ownership", "Run" )
     endIf
-    ck_TTF_OPT_setPlayerOwnershipHotkey = AddKeyMapOption( "Hotkey", ck_TTF_VAR_setPlayerOwnershipHotkey )
+    _optionSetPlayerOwnershipHotkey = AddKeyMapOption( "Hotkey", _setPlayerOwnershipHotkey )
 endEvent
 
 event OnOptionSelect( int aiOption )
-    if ( aiOption == ck_TTF_OPT_setPlayerOwnership )
-        if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning == true )
-            ck_TTF_FN_SetPlayerOwnershipOfPlayerInventoryStop()
+    if ( aiOption == _optionSetPlayerOwnership )
+        if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
+            SetPlayerOwnershipOfPlayerInventoryStop()
         else
-            ck_TTF_FN_SetPlayerOwnershipOfPlayerInventoryRun()
+            SetPlayerOwnershipOfPlayerInventoryRun()
         endIf
 
         return
@@ -55,8 +55,8 @@ event OnOptionSelect( int aiOption )
 endEvent
 
 event OnOptionKeyMapChange( int aiOption, int aiKeyCode, string asConflictControl, string asConflictName )
-    if ( aiOption == ck_TTF_OPT_setPlayerOwnershipHotkey )
-        ck_TTF_FN_UpdateSetPlayerOwnershipHotkey( aiKeyCode )
+    if ( aiOption == _optionSetPlayerOwnershipHotkey )
+        UpdateSetPlayerOwnershipHotkey( aiKeyCode )
 
         return
     endIf
@@ -67,59 +67,59 @@ event OnKeyDown( int aiKeyCode )
         return
     endIf
 
-    if ( aiKeyCode == ck_TTF_VAR_setPlayerOwnershipHotkey )
-        if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning == true )
-            ck_TTF_FN_SetPlayerOwnershipOfPlayerInventoryStop()
+    if ( aiKeyCode == _setPlayerOwnershipHotkey )
+        if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
+            SetPlayerOwnershipOfPlayerInventoryStop()
         else
-            ck_TTF_FN_SetPlayerOwnershipOfPlayerInventoryRun()
+            SetPlayerOwnershipOfPlayerInventoryRun()
         endIf
 
         return
     endIf
 endEvent
 
-function ck_TTF_FN_InitializeOnce()
-    ck_TTF_VAR_setPlayerOwnershipHotkey                      = 0
-    ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning  = false
-    ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping = false
+function InitializeOnce()
+    _setPlayerOwnershipHotkey                      = 0
+    _isSetPlayerOwnershipOfPlayerInventoryRunning  = false
+    _isSetPlayerOwnershipOfPlayerInventoryStopping = false
 
-    ck_TTF_OPT_setPlayerOwnership       = 0
-    ck_TTF_OPT_setPlayerOwnershipHotkey = 0
+    _optionSetPlayerOwnership       = 0
+    _optionSetPlayerOwnershipHotkey = 0
 endFunction
 
-function ck_TTF_FN_InitializeEverytime()
-    ck_TTF_VAR_excludedItemNames      = new string[ 7 ]
-    ck_TTF_VAR_excludedItemNames[ 0 ] = "Septim"
-    ck_TTF_VAR_excludedItemNames[ 1 ] = "Blue Luminous Wheat"
-    ck_TTF_VAR_excludedItemNames[ 2 ] = "Glowing Red Wheat"
-    ck_TTF_VAR_excludedItemNames[ 3 ] = "Off-Color Wheat"
-    ck_TTF_VAR_excludedItemNames[ 4 ] = "Orange-Encrusted Wheat"
-    ck_TTF_VAR_excludedItemNames[ 5 ] = "Sickly Green Wheat"
-    ck_TTF_VAR_excludedItemNames[ 6 ] = "White Molded Wheat"
+function InitializeEverytime()
+    _excludedItemNames      = new string[ 7 ]
+    _excludedItemNames[ 0 ] = "Septim"
+    _excludedItemNames[ 1 ] = "Blue Luminous Wheat"
+    _excludedItemNames[ 2 ] = "Glowing Red Wheat"
+    _excludedItemNames[ 3 ] = "Off-Color Wheat"
+    _excludedItemNames[ 4 ] = "Orange-Encrusted Wheat"
+    _excludedItemNames[ 5 ] = "Sickly Green Wheat"
+    _excludedItemNames[ 6 ] = "White Molded Wheat"
 endFunction
 
-function ck_TTF_FN_UpdateSetPlayerOwnershipHotkey( int aiKeyCode )
-    if ( ck_TTF_VAR_setPlayerOwnershipHotkey != 0 )
-        UnregisterForKey( ck_TTF_VAR_setPlayerOwnershipHotkey )
+function UpdateSetPlayerOwnershipHotkey( int aiKeyCode )
+    if ( _setPlayerOwnershipHotkey != 0 )
+        UnregisterForKey( _setPlayerOwnershipHotkey )
     endIf
 
-    ck_TTF_VAR_setPlayerOwnershipHotkey = aiKeyCode
+    _setPlayerOwnershipHotkey = aiKeyCode
 
-    if ( ck_TTF_VAR_setPlayerOwnershipHotkey != 0 )
-        RegisterForKey( ck_TTF_VAR_setPlayerOwnershipHotkey )
+    if ( _setPlayerOwnershipHotkey != 0 )
+        RegisterForKey( _setPlayerOwnershipHotkey )
     endIf
 endFunction
 
-bool function ck_TTF_FN_IsItemNameExcluded( string asItemName )
+bool function IsItemNameExcluded( string asItemName )
     Debug.Notification( "e: " + asItemName )
     int n = 0
     Debug.Notification( "n: " + n )
-    Debug.Notification( "l: " + ck_TTF_VAR_excludedItemNames.Length )
-    Debug.Notification( "w: " + ( n < ck_TTF_VAR_excludedItemNames.Length ) )
-    while ( n < ck_TTF_VAR_excludedItemNames.Length )
-        Debug.Notification( "e[n]: " + ck_TTF_VAR_excludedItemNames[ n ] )
-        Debug.Notification( "i: " + ( ck_TTF_VAR_excludedItemNames[ n ] == asItemName ) )
-        if ( ck_TTF_VAR_excludedItemNames[ n ] == asItemName )
+    Debug.Notification( "l: " + _excludedItemNames.Length )
+    Debug.Notification( "w: " + ( n < _excludedItemNames.Length ) )
+    while ( n < _excludedItemNames.Length )
+        Debug.Notification( "e[n]: " + _excludedItemNames[ n ] )
+        Debug.Notification( "i: " + ( _excludedItemNames[ n ] == asItemName ) )
+        if ( _excludedItemNames[ n ] == asItemName )
             return true
         endIf
 
@@ -129,7 +129,7 @@ bool function ck_TTF_FN_IsItemNameExcluded( string asItemName )
     return false
 endFunction
 
-string function ck_TTF_FN_GetResultMessageBoxPostfix( int aiOwnedAmount )
+string function GetResultMessageBoxPostfix( int aiOwnedAmount )
     if ( aiOwnedAmount == 1 )
         return " item"
     else
@@ -137,43 +137,43 @@ string function ck_TTF_FN_GetResultMessageBoxPostfix( int aiOwnedAmount )
     endIf
 endFunction
 
-function ck_TTF_FN_WaitUnderCertainConditions()
+function WaitUnderCertainConditions()
     bool conditionsAreMet = true
     while ( conditionsAreMet == true )
         conditionsAreMet = Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
     endWhile
 endFunction
 
-function ck_TTF_FN_SetPlayerOwnershipOfPlayerInventoryRun()
-    if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning == true )
+function SetPlayerOwnershipOfPlayerInventoryRun()
+    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
         Debug.MessageBox( "The script is already running." )
 
         return
     endIf
 
-    ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning = true
-    ck_TTF_FN_SetPlayerOwnershipInContainer( Game.GetPlayer() )
-    ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning = false
+    _isSetPlayerOwnershipOfPlayerInventoryRunning = true
+    SetPlayerOwnershipInContainer( Game.GetPlayer() )
+    _isSetPlayerOwnershipOfPlayerInventoryRunning = false
 endFunction
 
-function ck_TTF_FN_SetPlayerOwnershipOfPlayerInventoryStop()
-    if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryRunning == false )
+function SetPlayerOwnershipOfPlayerInventoryStop()
+    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == false )
         Debug.MessageBox( "The script is not running." )
 
         return
     endIf
 
-    if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping == true )
+    if ( _isSetPlayerOwnershipOfPlayerInventoryStopping == true )
         Debug.MessageBox( "The script is already stopping." )
 
         return
     endIf
 
-    ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping = true
+    _isSetPlayerOwnershipOfPlayerInventoryStopping = true
     Debug.Notification( "Stopping setting player ownership." )
 endFunction
 
-function ck_TTF_FN_SetPlayerOwnershipInContainer( ObjectReference akContainer )
+function SetPlayerOwnershipInContainer( ObjectReference akContainer )
     if ( akContainer == none )
         return
     endIf
@@ -184,21 +184,21 @@ function ck_TTF_FN_SetPlayerOwnershipInContainer( ObjectReference akContainer )
 
     int firstProcessedItemIndex = akContainer.GetNumItems() - 1
     int containerItemIndex      = firstProcessedItemIndex
-    while ( containerItemIndex >= 0 && ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping == false )
+    while ( containerItemIndex >= 0 && _isSetPlayerOwnershipOfPlayerInventoryStopping == false )
         bool isFirstProcessedItem        = containerItemIndex == firstProcessedItemIndex
         bool isDivisibleWithoutRemainder = ( containerItemIndex + 1 ) - ( containerItemIndex + 1 ) / 10  * 10 == 0
         if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
             Debug.Notification( "Remaining items: " + ( containerItemIndex + 1 ) )
         endIf
 
-        ownedAmount       += ck_TTF_FN_ProcessContainerItemStack( akContainer, containerItemIndex )
+        ownedAmount       += ProcessContainerItemStack( akContainer, containerItemIndex )
         containerItemIndex -= 1
     endWhile
 
-    string messageBoxPostfix = ck_TTF_FN_GetResultMessageBoxPostfix( ownedAmount )
+    string messageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
 
-    if ( ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping == true )
-        ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping = false
+    if ( _isSetPlayerOwnershipOfPlayerInventoryStopping == true )
+        _isSetPlayerOwnershipOfPlayerInventoryStopping = false
 
         Debug.MessageBox( "Stopped but owned " + ownedAmount + " " + messageBoxPostfix + "." )
 
@@ -208,7 +208,7 @@ function ck_TTF_FN_SetPlayerOwnershipInContainer( ObjectReference akContainer )
     Debug.MessageBox( "Owned " + ownedAmount + " " + messageBoxPostfix + "." )
 endFunction
 
-int function ck_TTF_FN_ProcessContainerItemStack( ObjectReference akContainer, int aiContainerItemIndex )
+int function ProcessContainerItemStack( ObjectReference akContainer, int aiContainerItemIndex )
     Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
     if ( containerItem == none )
         return 0
@@ -220,7 +220,7 @@ int function ck_TTF_FN_ProcessContainerItemStack( ObjectReference akContainer, i
 
     string containerItemName = containerItem.GetName()
 
-    if ( ck_TTF_FN_IsItemNameExcluded( containerItemName ) == true )
+    if ( IsItemNameExcluded( containerItemName ) == true )
         Debug.Notification( "Skipping: " + containerItemName)
 
         return 0
@@ -235,8 +235,8 @@ int function ck_TTF_FN_ProcessContainerItemStack( ObjectReference akContainer, i
     int droppedAmount        = 0
 
     int n = 0
-    while ( n < containerItemAmount && ck_TTF_VAR_isSetPlayerOwnershipOfPlayerInventoryStopping == false )
-        ck_TTF_FN_WaitUnderCertainConditions()
+    while ( n < containerItemAmount && _isSetPlayerOwnershipOfPlayerInventoryStopping == false )
+        WaitUnderCertainConditions()
 
         ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
         if ( droppedReference != none )
@@ -253,11 +253,11 @@ int function ck_TTF_FN_ProcessContainerItemStack( ObjectReference akContainer, i
 
     int processedAmount = 0
     while ( processedAmount < droppedAmount )
-        ck_TTF_FN_WaitUnderCertainConditions()
+        WaitUnderCertainConditions()
 
         ObjectReference droppedReference = droppedReferences[ processedAmount ] as ObjectReference
 
-        bool isStolen = ck_TTF_FN_ProcessContainerItem( droppedReference )
+        bool isStolen = ProcessContainerItem( droppedReference )
         Game.GetPlayer().AddItem( droppedReference, 1, true )
         droppedReference.EnableNoWait()
 
@@ -275,7 +275,7 @@ int function ck_TTF_FN_ProcessContainerItemStack( ObjectReference akContainer, i
     return stolenAmount
 endFunction
 
-bool function ck_TTF_FN_ProcessContainerItem( ObjectReference akDroppedReference )
+bool function ProcessContainerItem( ObjectReference akDroppedReference )
     if ( akDroppedReference == none )
         return false
     endIf
