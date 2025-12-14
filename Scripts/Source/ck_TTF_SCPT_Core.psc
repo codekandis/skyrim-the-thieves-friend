@@ -6,17 +6,17 @@ string Property ModName
     endFunction
 endProperty
 
-bool _isSetPlayerOwnershipOfPlayerInventoryRunning
-bool Property IsSetPlayerOwnershipOfPlayerInventoryRunning
+bool _isSetOwnershipRunning
+bool Property IsSetOwnershipRunning
     bool function Get()
-        return _isSetPlayerOwnershipOfPlayerInventoryRunning
+        return _isSetOwnershipRunning
     endFunction
 endProperty
 
-bool _isSetPlayerOwnershipOfPlayerInventoryStopping
-bool Property IsSetPlayerOwnershipOfPlayerInventoryStopping
+bool _isSetOwnershipStopping
+bool Property IsSetOwnershipStopping
     bool function Get()
-        return _isSetPlayerOwnershipOfPlayerInventoryStopping
+        return _isSetOwnershipStopping
     endFunction
 endProperty
 
@@ -25,8 +25,8 @@ event OnInit()
 endEvent
 
 function Initialize()
-    _isSetPlayerOwnershipOfPlayerInventoryRunning  = false
-    _isSetPlayerOwnershipOfPlayerInventoryStopping = false
+    _isSetOwnershipRunning  = false
+    _isSetOwnershipStopping = false
 endFunction
 
 string[] function GetExcludedItemNames()
@@ -57,9 +57,9 @@ endFunction
 
 string function GetResultMessageBoxPostfix( int aiOwnedAmount )
     if ( aiOwnedAmount == 1 )
-        return " item"
+        return "item"
     else
-        return " items"
+        return "items"
     endIf
 endFunction
 
@@ -70,71 +70,67 @@ function WaitUnderCertainConditions()
     endWhile
 endFunction
 
-function SetPlayerOwnershipOfPlayerInventoryRun()
-    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
+function SetOwnershipRun()
+    if ( _isSetOwnershipRunning == true )
         Debug.MessageBox( "The script is already running." )
 
         return
     endIf
 
-    _isSetPlayerOwnershipOfPlayerInventoryRunning = true
-    SetPlayerOwnershipInContainer( Game.GetPlayer() )
-    _isSetPlayerOwnershipOfPlayerInventoryRunning = false
+    _isSetOwnershipRunning = true
+    SetOwnership()
+    _isSetOwnershipRunning = false
 endFunction
 
-function SetPlayerOwnershipOfPlayerInventoryStop()
-    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == false )
+function SetOwnershipStop()
+    if ( _isSetOwnershipRunning == false )
         Debug.MessageBox( "The script is not running." )
 
         return
     endIf
 
-    if ( _isSetPlayerOwnershipOfPlayerInventoryStopping == true )
+    if ( _isSetOwnershipStopping == true )
         Debug.MessageBox( "The script is already stopping." )
 
         return
     endIf
 
-    _isSetPlayerOwnershipOfPlayerInventoryStopping = true
+    _isSetOwnershipStopping = true
     Debug.Notification( "Stopping setting player ownership." )
 endFunction
 
-function SetPlayerOwnershipOfPlayerInventoryToggling()
-    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
-        SetPlayerOwnershipOfPlayerInventoryStop()
+function SetOwnershipToggling()
+    if ( _isSetOwnershipRunning == true )
+        SetOwnershipStop()
     else
-        SetPlayerOwnershipOfPlayerInventoryRun()
+        SetOwnershipRun()
     endIf
 endFunction
 
-function SetPlayerOwnershipInContainer( ObjectReference akContainer )
-    if ( akContainer == none )
-        return
-    endIf
-
+function SetOwnership()
     Debug.Notification( "Running setting player ownership." )
 
-    int ownedAmount = 0
+    ObjectReference playerContainer = Game.GetPlayer()
+    int ownedAmount                 = 0
+    string[] excludedItemNames      = GetExcludedItemNames()
 
-    string[] excludedItemNames = GetExcludedItemNames()
-
-    int firstProcessedItemIndex = akContainer.GetNumItems() - 1
+    int firstProcessedItemIndex = playerContainer.GetNumItems() - 1
     int containerItemIndex      = firstProcessedItemIndex
-    while ( containerItemIndex >= 0 && _isSetPlayerOwnershipOfPlayerInventoryStopping == false )
+    while ( containerItemIndex >= 0 && _isSetOwnershipStopping == false )
         bool isFirstProcessedItem        = containerItemIndex == firstProcessedItemIndex
         bool isDivisibleWithoutRemainder = ( containerItemIndex + 1 ) - ( containerItemIndex + 1 ) / 10  * 10 == 0
         if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
             Debug.Notification( "Remaining items: " + ( containerItemIndex + 1 ) )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( akContainer, containerItemIndex, excludedItemNames )
+        ownedAmount        += ProcessContainerItemStack( playerContainer, containerItemIndex, excludedItemNames )
         containerItemIndex -= 1
     endWhile
 
     string messageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
 
-    if ( _isSetPlayerOwnershipOfPlayerInventoryStopping == true )
-        _isSetPlayerOwnershipOfPlayerInventoryStopping = false
+    if ( _isSetOwnershipStopping == true )
+        _isSetOwnershipStopping = false
 
         Debug.MessageBox( "Stopped but owned " + ownedAmount + " " + messageBoxPostfix + "." )
 
@@ -171,7 +167,7 @@ int function ProcessContainerItemStack( ObjectReference akContainer, int aiConta
     int droppedAmount        = 0
 
     int n = 0
-    while ( n < containerItemAmount && _isSetPlayerOwnershipOfPlayerInventoryStopping == false )
+    while ( n < containerItemAmount && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
         ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
