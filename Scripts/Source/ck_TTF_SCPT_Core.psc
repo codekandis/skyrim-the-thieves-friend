@@ -6,17 +6,17 @@ string Property ModName
     endFunction
 endProperty
 
-bool _isSetPlayerOwnershipOfPlayerInventoryRunning
-bool Property IsSetPlayerOwnershipOfPlayerInventoryRunning
+bool _isSetOwnershipRunning
+bool Property IsSetOwnershipRunning
     bool function Get()
-        return _isSetPlayerOwnershipOfPlayerInventoryRunning
+        return _isSetOwnershipRunning
     endFunction
 endProperty
 
-bool _isSetPlayerOwnershipOfPlayerInventoryStopping
-bool Property IsSetPlayerOwnershipOfPlayerInventoryStopping
+bool _isSetOwnershipStopping
+bool Property IsSetOwnershipStopping
     bool function Get()
-        return _isSetPlayerOwnershipOfPlayerInventoryStopping
+        return _isSetOwnershipStopping
     endFunction
 endProperty
 
@@ -25,8 +25,8 @@ event OnInit()
 endEvent
 
 function Initialize()
-    _isSetPlayerOwnershipOfPlayerInventoryRunning  = false
-    _isSetPlayerOwnershipOfPlayerInventoryStopping = false
+    _isSetOwnershipRunning  = false
+    _isSetOwnershipStopping = false
 endFunction
 
 string[] function GetExcludedItemNames()
@@ -55,102 +55,105 @@ bool function IsInStringArray( string[] aaArray, string asElement )
     return false
 endFunction
 
+bool function IsInContainerMode()
+    return Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
+endFunction
+
+string function GetScriptStartNotificationPostfix( bool excludeFavorites )
+    if ( excludeFavorites == false )
+        return "including"
+    endIf
+
+    return "excluding"
+endFunction
+
+string function GetResultMessageBoxPrefix()
+    if ( _isSetOwnershipStopping == true )
+        return "Stopped but owned"
+    endIf
+
+    return "Owned"
+endFunction
+
 string function GetResultMessageBoxPostfix( int aiOwnedAmount )
     if ( aiOwnedAmount == 1 )
-        return " item"
-    else
-        return " items"
+        return "item"
     endIf
+
+    return "items"
 endFunction
 
 function WaitUnderCertainConditions()
     bool conditionsAreMet = true
     while ( conditionsAreMet == true )
-        conditionsAreMet = Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
+        Utility.Wait( 0.1 )
+        conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     endWhile
 endFunction
 
-function SetPlayerOwnershipOfPlayerInventoryRun()
-    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
-        Debug.MessageBox( "The script is already running." )
-
-        return
-    endIf
-
-    _isSetPlayerOwnershipOfPlayerInventoryRunning = true
-    SetPlayerOwnershipInContainer( Game.GetPlayer() )
-    _isSetPlayerOwnershipOfPlayerInventoryRunning = false
-endFunction
-
-function SetPlayerOwnershipOfPlayerInventoryStop()
-    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == false )
+function SetOwnershipStop()
+    if ( _isSetOwnershipRunning == false )
         Debug.MessageBox( "The script is not running." )
 
         return
     endIf
 
-    if ( _isSetPlayerOwnershipOfPlayerInventoryStopping == true )
+    if ( _isSetOwnershipStopping == true )
         Debug.MessageBox( "The script is already stopping." )
 
         return
     endIf
 
-    _isSetPlayerOwnershipOfPlayerInventoryStopping = true
-    Debug.Notification( "Stopping setting player ownership." )
+    _isSetOwnershipStopping = true
+    Debug.Notification( "Stopping setting ownership." )
 endFunction
 
-function SetPlayerOwnershipOfPlayerInventoryToggling()
-    if ( _isSetPlayerOwnershipOfPlayerInventoryRunning == true )
-        SetPlayerOwnershipOfPlayerInventoryStop()
-    else
-        SetPlayerOwnershipOfPlayerInventoryRun()
-    endIf
-endFunction
+function SetOwnershipRun( bool excludeFavorites )
+    if ( _isSetOwnershipRunning == true )
+        Debug.MessageBox( "The script is already running." )
 
-function SetPlayerOwnershipInContainer( ObjectReference akContainer )
-    if ( akContainer == none )
         return
     endIf
 
-    Debug.Notification( "Running setting player ownership." )
+    _isSetOwnershipStopping = false
 
-    int ownedAmount = 0
+    string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( excludeFavorites )
+    Debug.Notification( "Running setting ownership (" + scriptStartNotificationPostfix + " favorites)." )
 
-    string[] excludedItemNames = GetExcludedItemNames()
+    _isSetOwnershipRunning = true
 
-    int firstProcessedItemIndex = akContainer.GetNumItems() - 1
+    ObjectReference playerContainer = Game.GetPlayer()
+    int ownedAmount                 = 0
+    string[] excludedItemNames      = GetExcludedItemNames()
+
+    int firstProcessedItemIndex = playerContainer.GetNumItems() - 1
     int containerItemIndex      = firstProcessedItemIndex
-    while ( containerItemIndex >= 0 && _isSetPlayerOwnershipOfPlayerInventoryStopping == false )
+    while ( containerItemIndex >= 0 && _isSetOwnershipStopping == false )
         bool isFirstProcessedItem        = containerItemIndex == firstProcessedItemIndex
         bool isDivisibleWithoutRemainder = ( containerItemIndex + 1 ) - ( containerItemIndex + 1 ) / 10  * 10 == 0
         if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
             Debug.Notification( "Remaining items: " + ( containerItemIndex + 1 ) )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( akContainer, containerItemIndex, excludedItemNames )
+        ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, containerItemIndex, excludedItemNames )
         containerItemIndex -= 1
     endWhile
 
-    string messageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
+    string resultMessageBoxPrefix  = GetResultMessageBoxPrefix()
+    string resultMessageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
 
-    if ( _isSetPlayerOwnershipOfPlayerInventoryStopping == true )
-        _isSetPlayerOwnershipOfPlayerInventoryStopping = false
-
-        Debug.MessageBox( "Stopped but owned " + ownedAmount + " " + messageBoxPostfix + "." )
-
-        return
-    endIf
-
-    Debug.MessageBox( "Owned " + ownedAmount + " " + messageBoxPostfix + "." )
+    Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
+    _isSetOwnershipStopping = false
+    _isSetOwnershipRunning = false
 endFunction
 
-int function ProcessContainerItemStack( ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
+int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
     Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
     if ( containerItem == none )
         return 0
     endIf
 
-    if ( Game.IsObjectFavorited( containerItem ) == true )
+    if ( excludeFavorites == true && Game.IsObjectFavorited( containerItem ) == true )
         return 0
     endIf
 
@@ -171,7 +174,7 @@ int function ProcessContainerItemStack( ObjectReference akContainer, int aiConta
     int droppedAmount        = 0
 
     int n = 0
-    while ( n < containerItemAmount && _isSetPlayerOwnershipOfPlayerInventoryStopping == false )
+    while ( n < containerItemAmount && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
         ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
