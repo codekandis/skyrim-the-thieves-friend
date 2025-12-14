@@ -55,31 +55,40 @@ bool function IsInStringArray( string[] aaArray, string asElement )
     return false
 endFunction
 
+bool function IsInContainerMode()
+    return Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
+endFunction
+
+string function GetScriptStartNotificationPostfix( bool excludeFavorites )
+    if ( excludeFavorites == false )
+        return "including"
+    endIf
+
+    return "excluding"
+endFunction
+
+string function GetResultMessageBoxPrefix()
+    if ( _isSetOwnershipStopping == true )
+        return "Stopped but owned"
+    endIf
+
+    return "Owned"
+endFunction
+
 string function GetResultMessageBoxPostfix( int aiOwnedAmount )
     if ( aiOwnedAmount == 1 )
         return "item"
-    else
-        return "items"
     endIf
+
+    return "items"
 endFunction
 
 function WaitUnderCertainConditions()
     bool conditionsAreMet = true
     while ( conditionsAreMet == true )
-        conditionsAreMet = Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
+        Utility.Wait( 0.1 )
+        conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     endWhile
-endFunction
-
-function SetOwnershipRun()
-    if ( _isSetOwnershipRunning == true )
-        Debug.MessageBox( "The script is already running." )
-
-        return
-    endIf
-
-    _isSetOwnershipRunning = true
-    SetOwnership()
-    _isSetOwnershipRunning = false
 endFunction
 
 function SetOwnershipStop()
@@ -96,19 +105,22 @@ function SetOwnershipStop()
     endIf
 
     _isSetOwnershipStopping = true
-    Debug.Notification( "Stopping setting player ownership." )
+    Debug.Notification( "Stopping setting ownership." )
 endFunction
 
-function SetOwnershipToggling()
+function SetOwnershipRun( bool excludeFavorites )
     if ( _isSetOwnershipRunning == true )
-        SetOwnershipStop()
-    else
-        SetOwnershipRun()
-    endIf
-endFunction
+        Debug.MessageBox( "The script is already running." )
 
-function SetOwnership()
-    Debug.Notification( "Running setting player ownership." )
+        return
+    endIf
+
+    _isSetOwnershipStopping = false
+
+    string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( excludeFavorites )
+    Debug.Notification( "Running setting ownership (" + scriptStartNotificationPostfix + " favorites)." )
+
+    _isSetOwnershipRunning = true
 
     ObjectReference playerContainer = Game.GetPlayer()
     int ownedAmount                 = 0
@@ -123,30 +135,25 @@ function SetOwnership()
             Debug.Notification( "Remaining items: " + ( containerItemIndex + 1 ) )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( playerContainer, containerItemIndex, excludedItemNames )
+        ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, containerItemIndex, excludedItemNames )
         containerItemIndex -= 1
     endWhile
 
-    string messageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
+    string resultMessageBoxPrefix  = GetResultMessageBoxPrefix()
+    string resultMessageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
 
-    if ( _isSetOwnershipStopping == true )
-        _isSetOwnershipStopping = false
-
-        Debug.MessageBox( "Stopped but owned " + ownedAmount + " " + messageBoxPostfix + "." )
-
-        return
-    endIf
-
-    Debug.MessageBox( "Owned " + ownedAmount + " " + messageBoxPostfix + "." )
+    Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
+    _isSetOwnershipStopping = false
+    _isSetOwnershipRunning = false
 endFunction
 
-int function ProcessContainerItemStack( ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
+int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
     Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
     if ( containerItem == none )
         return 0
     endIf
 
-    if ( Game.IsObjectFavorited( containerItem ) == true )
+    if ( excludeFavorites == true && Game.IsObjectFavorited( containerItem ) == true )
         return 0
     endIf
 
