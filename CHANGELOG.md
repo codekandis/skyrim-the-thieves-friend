@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.2.0] - 2025-12-14
+
+### Added
+
+* option to include favorited items in ownership processing
+* default hotkeys for stopping ownership processing and starting it with or without favorited items
+
+### Changed
+
+* separate MCM controls and configurable hotkeys for starting and stopping ownership processing
+* ownership processing start notifications to indicate whether favorited items are included or excluded
+* renamed ownership processing operations and MCM script identifiers
+
+### Fixed
+
+* busy-waiting while menus or the console are open by adding a short wait to the polling loop
+* stopping ownership processing while waiting for menus or the console to close
+
+[0.2.0]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.1.0...0.2.0
+
+---
 ## [0.1.0] - 2025-12-13
 
 ### Added
