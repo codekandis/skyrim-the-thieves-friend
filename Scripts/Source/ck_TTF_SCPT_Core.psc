@@ -20,6 +20,12 @@ bool Property IsSetOwnershipStopping
     endFunction
 endProperty
 
+int _currentStackIndex
+string _currentStackName
+int _currentItemAmount
+int _currentItemDroppedAmount
+int _currentItemAddedAmount
+
 event OnInit()
     Initialize()
 endEvent
@@ -30,14 +36,15 @@ function Initialize()
 endFunction
 
 string[] function GetExcludedItemNames()
-    string[] excludedItemNames = new string[ 7 ]
+    string[] excludedItemNames = new string[ 8 ]
     excludedItemNames[ 0 ]     = "Septim"
-    excludedItemNames[ 1 ]     = "Blue Luminous Wheat"
-    excludedItemNames[ 2 ]     = "Glowing Red Wheat"
-    excludedItemNames[ 3 ]     = "Off-Color Wheat"
-    excludedItemNames[ 4 ]     = "Orange-Encrusted Wheat"
-    excludedItemNames[ 5 ]     = "Sickly Green Wheat"
-    excludedItemNames[ 6 ]     = "White Molded Wheat"
+    excludedItemNames[ 1 ]     = "Meridia's Beacon"
+    excludedItemNames[ 2 ]     = "Blue Luminous Wheat"
+    excludedItemNames[ 3 ]     = "Glowing Red Wheat"
+    excludedItemNames[ 4 ]     = "Off-Color Wheat"
+    excludedItemNames[ 5 ]     = "Orange-Encrusted Wheat"
+    excludedItemNames[ 6 ]     = "Sickly Green Wheat"
+    excludedItemNames[ 7 ]     = "White Molded Wheat"
 
     return excludedItemNames
 endFunction
@@ -93,24 +100,24 @@ endFunction
 
 function SetOwnershipStop()
     if ( _isSetOwnershipRunning == false )
-        Debug.MessageBox( "The script is not running." )
+        ShowScriptIsNotRunningMessageBox()
 
         return
     endIf
 
     if ( _isSetOwnershipStopping == true )
-        Debug.MessageBox( "The script is already stopping." )
+        ShowScriptIsAlreadyStoppingMessageBox()
 
         return
     endIf
 
     _isSetOwnershipStopping = true
-    Debug.Notification( "Stopping setting ownership." )
+    ShowStoppingInfo()
 endFunction
 
 function SetOwnershipRun( bool excludeFavorites )
     if ( _isSetOwnershipRunning == true )
-        Debug.MessageBox( "The script is already running." )
+        ShowScriptIsAlreadyRunningMessageBox()
 
         return
     endIf
@@ -118,7 +125,7 @@ function SetOwnershipRun( bool excludeFavorites )
     _isSetOwnershipStopping = false
 
     string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( excludeFavorites )
-    Debug.Notification( "Running setting ownership (" + scriptStartNotificationPostfix + " favorites)." )
+    ShowRunningInfo( scriptStartNotificationPostfix )
 
     _isSetOwnershipRunning = true
 
@@ -126,23 +133,24 @@ function SetOwnershipRun( bool excludeFavorites )
     int ownedAmount                 = 0
     string[] excludedItemNames      = GetExcludedItemNames()
 
+    int notificationDivisor     = 10
     int firstProcessedItemIndex = playerContainer.GetNumItems() - 1
-    int containerItemIndex      = firstProcessedItemIndex
-    while ( containerItemIndex >= 0 && _isSetOwnershipStopping == false )
-        bool isFirstProcessedItem        = containerItemIndex == firstProcessedItemIndex
-        bool isDivisibleWithoutRemainder = ( containerItemIndex + 1 ) - ( containerItemIndex + 1 ) / 10  * 10 == 0
+    _currentStackIndex          = firstProcessedItemIndex
+    while ( _currentStackIndex >= 0 && _isSetOwnershipStopping == false )
+        bool isFirstProcessedItem        = _currentStackIndex == firstProcessedItemIndex
+        bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor  * notificationDivisor == 0
         if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
-            Debug.Notification( "Remaining items: " + ( containerItemIndex + 1 ) )
+            ShowRemainingItemsInfo( _currentStackIndex + 1 )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, containerItemIndex, excludedItemNames )
-        containerItemIndex -= 1
+        ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
+        _currentStackIndex -= 1
     endWhile
 
     string resultMessageBoxPrefix  = GetResultMessageBoxPrefix()
     string resultMessageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
 
-    Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
+    ShowResultMessageBox( resultMessageBoxPrefix, ownedAmount, resultMessageBoxPostfix )
     _isSetOwnershipStopping = false
     _isSetOwnershipRunning = false
 endFunction
@@ -157,13 +165,15 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
         return 0
     endIf
 
-    string containerItemName = containerItem.GetName()
+    _currentStackName = containerItem.GetName()
 
-    if ( IsInStringArray( aaExcludedItemNames, containerItemName ) == true )
-        Debug.Notification( "Skipping: " + containerItemName)
+    if ( IsInStringArray( aaExcludedItemNames, _currentStackName ) == true )
+        ShowSkippingInfo()
 
         return 0
     endIf
+
+    Actor player = Game.GetPlayer()
 
     int containerItemAmount = akContainer.GetItemCount( containerItem )
     if ( containerItemAmount == 0 )
@@ -171,40 +181,40 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
     endIf
 
     Form[] droppedReferences = Utility.CreateFormArray( containerItemAmount, none )
-    int droppedAmount        = 0
 
-    int n = 0
-    while ( n < containerItemAmount && _isSetOwnershipStopping == false )
+    _currentItemDroppedAmount = 0
+    int currentItemIndex      = 0
+    while ( currentItemIndex < containerItemAmount && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
         ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
         if ( droppedReference != none )
             droppedReference.DisableNoWait()
 
-            droppedReferences[ droppedAmount ]  = droppedReference
-            droppedAmount                      += 1
+            droppedReferences[ _currentItemDroppedAmount ]  = droppedReference
+            _currentItemDroppedAmount                      += 1
         endIf
 
-        n += 1
+        currentItemIndex += 1
     endWhile
 
     int stolenAmount = 0
 
-    int processedAmount = 0
-    while ( processedAmount < droppedAmount )
+    _currentItemAddedAmount = 0
+    while ( _currentItemAddedAmount < _currentItemDroppedAmount )
         WaitUnderCertainConditions()
 
-        ObjectReference droppedReference = droppedReferences[ processedAmount ] as ObjectReference
+        ObjectReference droppedReference = droppedReferences[ _currentItemAddedAmount ] as ObjectReference
 
         bool isStolen = ProcessContainerItem( droppedReference )
-        Game.GetPlayer().AddItem( droppedReference, 1, true )
+        player.AddItem( droppedReference, 1, true )
         droppedReference.EnableNoWait()
 
         if ( isStolen == true )
             stolenAmount += 1
         endIf
 
-        processedAmount += 1
+        _currentItemAddedAmount += 1
     endWhile
 
     if ( stolenAmount == 0 )
@@ -226,4 +236,45 @@ bool function ProcessContainerItem( ObjectReference akDroppedReference )
     endIf
 
     return isStolen
+endFunction
+
+function ShowStoppingInfo()
+    Debug.Notification( "Stopping setting ownership." )
+endFunction
+
+function ShowRunningInfo( string scriptStartNotificationPostfix )
+    Debug.Notification( "Running setting ownership (" + scriptStartNotificationPostfix + " favorites)." )
+endFunction
+
+function ShowRemainingItemsInfo( int remainingItemsAmount )
+    Debug.Notification( "Remaining items: " + remainingItemsAmount )
+endFunction
+
+function ShowSkippingInfo()
+    Debug.Notification( "Skipping: " + _currentStackName )
+endFunction
+
+function ShowScriptIsNotRunningMessageBox()
+    Debug.MessageBox( "The script is not running." )
+endFunction
+
+function ShowScriptIsAlreadyStoppingMessageBox()
+    Debug.MessageBox( "The script is already stopping." )
+endFunction
+
+function ShowScriptIsAlreadyRunningMessageBox()
+    Debug.MessageBox( "The script is already running." )
+endFunction
+
+function ShowResultMessageBox( string resultMessageBoxPrefix, int ownedAmount, string resultMessageBoxPostfix )
+    Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
+endFunction
+
+function ShowCurrentIterationDataMessageBox()
+    if ( _isSetOwnershipRunning == false )
+        ShowScriptIsNotRunningMessageBox()
+    endIf
+
+    Debug.Notification( "Stack Index: " + _currentStackIndex + "; Item Name: " + _currentStackName )
+    Debug.Notification( "Total Amount: " + _currentItemAmount + "; Dropped Amount: " + _currentItemDroppedAmount + "; Added Amount: " + _currentItemAddedAmount )
 endFunction

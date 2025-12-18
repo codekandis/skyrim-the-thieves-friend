@@ -4,10 +4,13 @@ ck_TTF_SCPT_Core Property Core Auto
 
 bool Property IsMcmInitialized Auto
 
+int _showSetOwnershipInfoHotkey
 int _setOwnershipStopHotkey
 int _setOwnershipRunExcludingFavoritesHotkey
 int _setOwnershipRunIncludingFavoritesHotkey
 
+int _optionShowSetOwnershipInfo
+int _optionShowSetOwnershipInfoHotkey
 int _optionSetOwnershipStop
 int _optionSetOwnershipStopHotkey
 int _optionSetOwnershipRunExcludingFavorites
@@ -20,6 +23,10 @@ event OnConfigInit()
 
     Initialize()
     InitializePersistables()
+
+    if ( _showSetOwnershipInfoHotkey != 0 )
+        RegisterForKey( _showSetOwnershipInfoHotkey )
+    endIf
 
     if ( _setOwnershipStopHotkey != 0 )
         RegisterForKey( _setOwnershipStopHotkey )
@@ -39,6 +46,9 @@ event OnPageReset( string asPage )
 
     AddHeaderOption( "Inventory" )
 
+    _optionShowSetOwnershipInfo       = AddTextOption( "Show Setting Ownership Info", "Show" )
+    _optionShowSetOwnershipInfoHotkey = AddKeyMapOption( "Hotkey", _showSetOwnershipInfoHotkey )
+
     _optionSetOwnershipStop       = AddTextOption( "Stop Setting Ownership", "Stop" )
     _optionSetOwnershipStopHotkey = AddKeyMapOption( "Hotkey", _setOwnershipStopHotkey )
 
@@ -50,6 +60,12 @@ event OnPageReset( string asPage )
 endEvent
 
 event OnOptionSelect( int aiOption )
+    if ( aiOption == _optionShowSetOwnershipInfo )
+        Core.ShowCurrentIterationDataMessageBox()
+
+        return
+    endIf
+
     if ( aiOption == _optionSetOwnershipStop )
         Core.SetOwnershipStop()
 
@@ -70,6 +86,12 @@ event OnOptionSelect( int aiOption )
 endEvent
 
 event OnOptionKeyMapChange( int aiOption, int aiKeyCode, string asConflictControl, string asConflictName )
+    if ( aiOption == _optionShowSetOwnershipInfoHotkey )
+        UpdateShowSetOwnershipInfoHotkey( aiKeyCode )
+
+        return
+    endIf
+
     if ( aiOption == _optionSetOwnershipStopHotkey )
         UpdateSetOwnershipStopHotkey( aiKeyCode )
 
@@ -94,6 +116,12 @@ event OnKeyDown( int aiKeyCode )
         return
     endIf
 
+    if ( aiKeyCode == _showSetOwnershipInfoHotkey )
+        Core.ShowCurrentIterationDataMessageBox()
+
+        return
+    endIf
+
     if ( aiKeyCode == _setOwnershipStopHotkey )
         Core.SetOwnershipStop()
 
@@ -114,6 +142,8 @@ event OnKeyDown( int aiKeyCode )
 endEvent
 
 function Initialize()
+    _optionShowSetOwnershipInfo                    = 0
+    _optionShowSetOwnershipInfoHotkey              = 0
     _optionSetOwnershipStop                        = 0
     _optionSetOwnershipStopHotkey                  = 0
     _optionSetOwnershipRunExcludingFavorites       = 0
@@ -124,11 +154,24 @@ endFunction
 
 function InitializePersistables()
     if ( IsMcmInitialized == false )
+        _showSetOwnershipInfoHotkey              = 26
         _setOwnershipStopHotkey                  = 27
         _setOwnershipRunExcludingFavoritesHotkey = 43
         _setOwnershipRunIncludingFavoritesHotkey = 40
 
         IsMcmInitialized == true
+    endIf
+endFunction
+
+function UpdateShowSetOwnershipInfoHotkey( int aiKeyCode )
+    if ( _showSetOwnershipInfoHotkey != 0 )
+        UnregisterForKey( _showSetOwnershipInfoHotkey )
+    endIf
+
+    _showSetOwnershipInfoHotkey = aiKeyCode
+
+    if ( _showSetOwnershipInfoHotkey != 0 )
+        RegisterForKey( _showSetOwnershipInfoHotkey )
     endIf
 endFunction
 
@@ -140,7 +183,6 @@ function UpdateSetOwnershipStopHotkey( int aiKeyCode )
     _setOwnershipStopHotkey = aiKeyCode
 
     if ( _setOwnershipStopHotkey != 0 )
-        Debug.MessageBox("st: " +_setOwnershipStopHotkey)
         RegisterForKey( _setOwnershipStopHotkey )
     endIf
 endFunction
@@ -153,7 +195,6 @@ function UpdateSetOwnershipRunExcludingFavoritesHotkey( int aiKeyCode )
     _setOwnershipRunExcludingFavoritesHotkey = aiKeyCode
 
     if ( _setOwnershipRunExcludingFavoritesHotkey != 0 )
-        Debug.MessageBox("ex: " +_setOwnershipRunExcludingFavoritesHotkey)
         RegisterForKey( _setOwnershipRunExcludingFavoritesHotkey )
     endIf
 endFunction
@@ -166,7 +207,6 @@ function UpdateSetOwnershipRunIncludingFavoritesHotkey( int aiKeyCode )
     _setOwnershipRunIncludingFavoritesHotkey = aiKeyCode
 
     if ( _setOwnershipRunIncludingFavoritesHotkey != 0 )
-        Debug.MessageBox("in: " +_setOwnershipRunIncludingFavoritesHotkey)
         RegisterForKey( _setOwnershipRunIncludingFavoritesHotkey )
     endIf
 endFunction
