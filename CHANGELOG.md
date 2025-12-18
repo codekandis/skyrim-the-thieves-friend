@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.3.0] - 2025-12-19
+
+### Added
+
+* MCM control and configurable hotkey for displaying current ownership processing progress
+* tracking of the current inventory stack and dropped and returned item counts
+* `Meridia's Beacon` to the predefined item exclusions
+
+### Changed
+
+* ownership processing notifications and message boxes to use dedicated functions
+* inventory stack processing to reuse a cached player reference when returning items
+
+### Removed
+
+* debug message boxes displayed when configuring ownership processing hotkeys
+
+[0.3.0]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.2.0...0.3.0
+
+---
 ## [0.2.0] - 2025-12-14
 
 ### Added

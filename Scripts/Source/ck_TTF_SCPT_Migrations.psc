@@ -1,9 +1,10 @@
 scriptName ck_TTF_SCPT_Migrations extends Quest  
 
 string[] function GetVersionMappings()
-    string[] versionMappings = new string[ 2 ]
+    string[] versionMappings = new string[ 3 ]
     versionMappings[ 0 ] = "0.1.0"
     versionMappings[ 1 ] = "0.2.0"
+    versionMappings[ 2 ] = "0.3.0"
 
     return versionMappings
 endFunction
