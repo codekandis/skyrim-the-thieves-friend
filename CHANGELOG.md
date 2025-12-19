@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.3.1] - 2025-12-19
+
+### Changed
+
+* progress counter identifiers to consistently refer to inventory stacks
+
+### Fixed
+
+* incorrect total item count in ownership processing progress notifications by storing the current stack size in the
+  tracked counter
+* display of progress notifications when ownership processing is not running
+
+[0.3.1]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.3.0...0.3.1
+
+---
 ## [0.3.0] - 2025-12-19
 
 ### Added
