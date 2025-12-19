@@ -22,9 +22,9 @@ endProperty
 
 int _currentStackIndex
 string _currentStackName
-int _currentItemAmount
-int _currentItemDroppedAmount
-int _currentItemAddedAmount
+int _currentStackAmount
+int _currentStackDroppedAmount
+int _currentStackAddedAmount
 
 event OnInit()
     Initialize()
@@ -175,24 +175,24 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
 
     Actor player = Game.GetPlayer()
 
-    int containerItemAmount = akContainer.GetItemCount( containerItem )
-    if ( containerItemAmount == 0 )
+    _currentStackAmount = akContainer.GetItemCount( containerItem )
+    if ( _currentStackAmount == 0 )
         return 0
     endIf
 
-    Form[] droppedReferences = Utility.CreateFormArray( containerItemAmount, none )
+    Form[] droppedReferences = Utility.CreateFormArray( _currentStackAmount, none )
 
-    _currentItemDroppedAmount = 0
-    int currentItemIndex      = 0
-    while ( currentItemIndex < containerItemAmount && _isSetOwnershipStopping == false )
+    _currentStackDroppedAmount = 0
+    int currentItemIndex       = 0
+    while ( currentItemIndex < _currentStackAmount && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
         ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
         if ( droppedReference != none )
             droppedReference.DisableNoWait()
 
-            droppedReferences[ _currentItemDroppedAmount ]  = droppedReference
-            _currentItemDroppedAmount                      += 1
+            droppedReferences[ _currentStackDroppedAmount ]  = droppedReference
+            _currentStackDroppedAmount                      += 1
         endIf
 
         currentItemIndex += 1
@@ -200,11 +200,11 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
 
     int stolenAmount = 0
 
-    _currentItemAddedAmount = 0
-    while ( _currentItemAddedAmount < _currentItemDroppedAmount )
+    _currentStackAddedAmount = 0
+    while ( _currentStackAddedAmount < _currentStackDroppedAmount )
         WaitUnderCertainConditions()
 
-        ObjectReference droppedReference = droppedReferences[ _currentItemAddedAmount ] as ObjectReference
+        ObjectReference droppedReference = droppedReferences[ _currentStackAddedAmount ] as ObjectReference
 
         bool isStolen = ProcessContainerItem( droppedReference )
         player.AddItem( droppedReference, 1, true )
@@ -214,7 +214,7 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
             stolenAmount += 1
         endIf
 
-        _currentItemAddedAmount += 1
+        _currentStackAddedAmount += 1
     endWhile
 
     if ( stolenAmount == 0 )
@@ -273,8 +273,10 @@ endFunction
 function ShowCurrentIterationDataMessageBox()
     if ( _isSetOwnershipRunning == false )
         ShowScriptIsNotRunningMessageBox()
+
+        return
     endIf
 
     Debug.Notification( "Stack Index: " + _currentStackIndex + "; Item Name: " + _currentStackName )
-    Debug.Notification( "Total Amount: " + _currentItemAmount + "; Dropped Amount: " + _currentItemDroppedAmount + "; Added Amount: " + _currentItemAddedAmount )
+    Debug.Notification( "Total Amount: " + _currentStackAmount + "; Dropped Amount: " + _currentStackDroppedAmount + "; Added Amount: " + _currentStackAddedAmount )
 endFunction
