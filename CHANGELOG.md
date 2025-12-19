@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.3.2] - 2025-12-19
+
+### Fixed
+
+* initialization and resetting of ownership processing progress values to avoid retaining stale stack information
+* ownership processing running state to be set before displaying the start notification
+
+[0.3.2]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.3.1...0.3.2
+
+---
 ## [0.3.1] - 2025-12-19
 
 ### Changed
