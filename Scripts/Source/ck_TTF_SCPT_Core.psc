@@ -21,8 +21,8 @@ bool Property IsSetOwnershipStopping
 endProperty
 
 int _currentStackIndex
-string _currentStackName
 int _currentStackAmount
+string _currentStackName
 int _currentStackDroppedAmount
 int _currentStackAddedAmount
 
@@ -33,6 +33,12 @@ endEvent
 function Initialize()
     _isSetOwnershipRunning  = false
     _isSetOwnershipStopping = false
+
+    _currentStackIndex         = -1
+    _currentStackAmount        = -1
+    _currentStackName          = ""
+    _currentStackDroppedAmount = -1
+    _currentStackAddedAmount   = -1
 endFunction
 
 string[] function GetExcludedItemNames()
@@ -123,11 +129,10 @@ function SetOwnershipRun( bool excludeFavorites )
     endIf
 
     _isSetOwnershipStopping = false
+    _isSetOwnershipRunning  = true
 
     string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( excludeFavorites )
     ShowRunningInfo( scriptStartNotificationPostfix )
-
-    _isSetOwnershipRunning = true
 
     ObjectReference playerContainer = Game.GetPlayer()
     int ownedAmount                 = 0
@@ -146,6 +151,8 @@ function SetOwnershipRun( bool excludeFavorites )
         ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
         _currentStackIndex -= 1
     endWhile
+
+    _currentStackIndex = -1
 
     string resultMessageBoxPrefix  = GetResultMessageBoxPrefix()
     string resultMessageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
@@ -216,6 +223,11 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
 
         _currentStackAddedAmount += 1
     endWhile
+
+    _currentStackAmount        = -1
+    _currentStackName          = ""
+    _currentStackDroppedAmount = -1
+    _currentStackAddedAmount   = -1
 
     if ( stolenAmount == 0 )
         return 0
