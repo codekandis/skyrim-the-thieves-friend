@@ -99,7 +99,7 @@ endFunction
 function WaitUnderCertainConditions()
     bool conditionsAreMet = true
     while ( conditionsAreMet == true )
-        Utility.Wait( 0.1 )
+        Utility.Wait( 0.01 )
         conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     endWhile
 endFunction
@@ -146,6 +146,7 @@ function SetOwnershipRun( bool excludeFavorites )
         bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor  * notificationDivisor == 0
         if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
             ShowRemainingItemsInfo( _currentStackIndex + 1 )
+            Utility.Wait( 0.01 )
         endIf
 
         ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
@@ -289,7 +290,7 @@ function ShowCurrentIterationDataMessageBox()
         return
     endIf
 
-    
+
     Debug.Notification( "? [" + _currentStackIndex + "] " + _currentStackName )
     Debug.Notification( "TDA: " + _currentStackAmount + " - " + _currentStackDroppedAmount + " - " + _currentStackAddedAmount )
 endFunction
