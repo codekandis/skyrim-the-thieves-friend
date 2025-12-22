@@ -289,6 +289,7 @@ function ShowCurrentIterationDataMessageBox()
         return
     endIf
 
-    Debug.Notification( "Stack Index: " + _currentStackIndex + "; Item Name: " + _currentStackName )
-    Debug.Notification( "Total Amount: " + _currentStackAmount + "; Dropped Amount: " + _currentStackDroppedAmount + "; Added Amount: " + _currentStackAddedAmount )
+    
+    Debug.Notification( "? [" + _currentStackIndex + "] " + _currentStackName )
+    Debug.Notification( "TDA: " + _currentStackAmount + " - " + _currentStackDroppedAmount + " - " + _currentStackAddedAmount )
 endFunction
