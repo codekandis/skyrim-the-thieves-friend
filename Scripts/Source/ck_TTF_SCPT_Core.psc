@@ -41,24 +41,25 @@ function Initialize()
     _currentStackAddedAmount   = -1
 endFunction
 
-string[] function GetExcludedItemNames()
-    string[] excludedItemNames = new string[ 8 ]
-    excludedItemNames[ 0 ]     = "Septim"
-    excludedItemNames[ 1 ]     = "Meridia's Beacon"
-    excludedItemNames[ 2 ]     = "Blue Luminous Wheat"
-    excludedItemNames[ 3 ]     = "Glowing Red Wheat"
-    excludedItemNames[ 4 ]     = "Off-Color Wheat"
-    excludedItemNames[ 5 ]     = "Orange-Encrusted Wheat"
-    excludedItemNames[ 6 ]     = "Sickly Green Wheat"
-    excludedItemNames[ 7 ]     = "White Molded Wheat"
+int function GetExcludedItemNames()
+    int excludedItemNames = JArray.object()
+    JArray.addStr( excludedItemNames, "Septim" )
+    JArray.addStr( excludedItemNames, "Meridia's Beacon" )
+    JArray.addStr( excludedItemNames, "Blue Luminous Wheat" )
+    JArray.addStr( excludedItemNames, "Glowing Red Wheat" )
+    JArray.addStr( excludedItemNames, "Off-Color Wheat" )
+    JArray.addStr( excludedItemNames, "Orange-Encrusted Wheat" )
+    JArray.addStr( excludedItemNames, "Sickly Green Wheat" )
+    JArray.addStr( excludedItemNames, "White Molded Wheat" )
 
     return excludedItemNames
 endFunction
 
-bool function IsInStringArray( string[] aaArray, string asElement )
-    int n = 0
-    while ( n < aaArray.Length )
-        if ( aaArray[ n ] == asElement )
+bool function IsInExludedItemNames( int aiExcludedItemNames, string asElement )
+    int n                       = 0
+    int excludedItemsNamesCount = JArray.count( aiExcludedItemNames )
+    while ( n < excludedItemsNamesCount )
+        if ( JArray.getStr( aiExcludedItemNames, n ) == asElement )
             return true
         endIf
 
@@ -137,7 +138,7 @@ function SetOwnershipRun( bool abExcludeFavorites )
 
     ObjectReference playerContainer = Game.GetPlayer()
     int ownedAmount                 = 0
-    string[] excludedItemNames      = GetExcludedItemNames()
+    int excludedItemNames           = GetExcludedItemNames()
 
     int notificationDivisor     = 10
     int firstProcessedItemIndex = playerContainer.GetNumItems() - 1
@@ -165,19 +166,21 @@ function SetOwnershipRun( bool abExcludeFavorites )
     _isSetOwnershipRunning = false
 endFunction
 
-int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
+int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, int aiExcludedItemNames )
     Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
     if ( containerItem == none )
         return 0
     endIf
 
-    if ( abExcludeFavorites == true && Game.IsObjectFavorited( containerItem ) == true )
+    bool isFavorite = Game.IsObjectFavorited( containerItem )
+
+    if ( abExcludeFavorites == true && isFavorite == true )
         return 0
     endIf
 
     _currentStackName = containerItem.GetName()
 
-    if ( IsInStringArray( aaExcludedItemNames, _currentStackName ) == true )
+    if ( IsInExludedItemNames( aiExcludedItemNames, _currentStackName ) == true )
         ShowSkippingInfo()
 
         return 0
