@@ -1,21 +1,24 @@
 scriptName ck_TTF_SCPT_Migrations extends Quest  
 
-string[] function GetVersionMappings()
-    string[] versionMappings = none
+int function GetVersionMappings()
+    int versionMappings = JArray.object()
 
     return versionMappings
 endFunction
 
-int function GetVersion()
-    return GetVersionMappings().Length
+int function GetLatestVersion()
+    int versionMappings = GetVersionMappings()
+
+    return JArray.count( versionMappings )
 endFunction
 
-string function getSemVerVersion()
-    string[] versionMappings = GetVersionMappings()
+string function GetLatestSemVerVersion()
+    int versionMappings = GetVersionMappings()
+    int versionCount    = JArray.count( versionMappings )
 
-    if ( versionMappings.Length == 0 )
+    if ( versionCount == 0 )
         return "0.0.0"
     endIf
 
-    return versionMappings[ versionMappings.Length - 1 ]
+    return JArray.getStr( versionMappings, versionCount - 1 )
 endFunction
