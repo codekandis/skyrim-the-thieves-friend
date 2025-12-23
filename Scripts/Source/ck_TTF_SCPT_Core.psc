@@ -21,8 +21,8 @@ bool Property IsSetOwnershipStopping
 endProperty
 
 int _currentStackIndex
-int _currentStackAmount
 string _currentStackName
+int _currentStackAmount
 int _currentStackDroppedAmount
 int _currentStackAddedAmount
 
@@ -35,8 +35,8 @@ function Initialize()
     _isSetOwnershipStopping = false
 
     _currentStackIndex         = -1
-    _currentStackAmount        = -1
     _currentStackName          = ""
+    _currentStackAmount        = -1
     _currentStackDroppedAmount = -1
     _currentStackAddedAmount   = -1
 endFunction
@@ -100,6 +100,7 @@ function WaitUnderCertainConditions()
     bool conditionsAreMet = true
     while ( conditionsAreMet == true )
         Utility.Wait( 0.01 )
+
         conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     endWhile
 endFunction
@@ -146,6 +147,7 @@ function SetOwnershipRun( bool excludeFavorites )
         bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor  * notificationDivisor == 0
         if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
             ShowRemainingItemsInfo( _currentStackIndex + 1 )
+
             Utility.Wait( 0.01 )
         endIf
 
@@ -283,6 +285,17 @@ function ShowResultMessageBox( string resultMessageBoxPrefix, int ownedAmount, s
     Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
 endFunction
 
+int function GetCurrentStackData()
+    int currentStackData = JArray.object()
+    JArray.addInt( currentStackData, _currentStackIndex )
+    JArray.addStr( currentStackData, _currentStackName )
+    JArray.addInt( currentStackData, _currentStackAmount )
+    JArray.addInt( currentStackData, _currentStackDroppedAmount )
+    JArray.addInt( currentStackData, _currentStackAddedAmount )
+
+    return currentStackData
+endFunction
+
 function ShowCurrentIterationDataMessageBox()
     if ( _isSetOwnershipRunning == false )
         ShowScriptIsNotRunningMessageBox()
@@ -290,7 +303,19 @@ function ShowCurrentIterationDataMessageBox()
         return
     endIf
 
+    int currentStackData = GetCurrentStackData()
+    while ( \
+        JArray.getInt( currentStackData, 0 ) == -1 \
+        || JArray.getStr( currentStackData, 1 ) == "" \
+        || JArray.getInt( currentStackData, 2 ) == -1 \
+        || JArray.getInt( currentStackData, 3 ) == -1 \
+        || JArray.getInt( currentStackData, 4 ) == -1 \
+    )
+        Utility.Wait( 0.01 )
 
-    Debug.Notification( "? [" + _currentStackIndex + "] " + _currentStackName )
-    Debug.Notification( "TDA: " + _currentStackAmount + " - " + _currentStackDroppedAmount + " - " + _currentStackAddedAmount )
+        currentStackData = GetCurrentStackData()
+    endWhile
+
+    Debug.Notification( "? [" + JArray.getInt( currentStackData, 0 ) + "] " + JArray.getStr( currentStackData, 1 ) )
+    Debug.Notification( "TDA: " + JArray.getInt( currentStackData, 2 ) + " - " + JArray.getInt( currentStackData, 3 ) + " - " + JArray.getInt( currentStackData, 4 ) )
 endFunction
