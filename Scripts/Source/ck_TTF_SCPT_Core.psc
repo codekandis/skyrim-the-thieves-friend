@@ -72,8 +72,8 @@ bool function IsInContainerMode()
     return Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
 endFunction
 
-string function GetScriptStartNotificationPostfix( bool excludeFavorites )
-    if ( excludeFavorites == false )
+string function GetScriptStartNotificationPostfix( bool abExcludeFavorites )
+    if ( abExcludeFavorites == false )
         return "including"
     endIf
 
@@ -122,7 +122,7 @@ function SetOwnershipStop()
     ShowStoppingInfo()
 endFunction
 
-function SetOwnershipRun( bool excludeFavorites )
+function SetOwnershipRun( bool abExcludeFavorites )
     if ( _isSetOwnershipRunning == true )
         ShowScriptIsAlreadyRunningMessageBox()
 
@@ -132,7 +132,7 @@ function SetOwnershipRun( bool excludeFavorites )
     _isSetOwnershipStopping = false
     _isSetOwnershipRunning  = true
 
-    string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( excludeFavorites )
+    string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( abExcludeFavorites )
     ShowRunningInfo( scriptStartNotificationPostfix )
 
     ObjectReference playerContainer = Game.GetPlayer()
@@ -151,7 +151,7 @@ function SetOwnershipRun( bool excludeFavorites )
             Utility.Wait( 0.01 )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
+        ownedAmount        += ProcessContainerItemStack( abExcludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
         _currentStackIndex -= 1
     endWhile
 
@@ -165,13 +165,13 @@ function SetOwnershipRun( bool excludeFavorites )
     _isSetOwnershipRunning = false
 endFunction
 
-int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
+int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
     Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
     if ( containerItem == none )
         return 0
     endIf
 
-    if ( excludeFavorites == true && Game.IsObjectFavorited( containerItem ) == true )
+    if ( abExcludeFavorites == true && Game.IsObjectFavorited( containerItem ) == true )
         return 0
     endIf
 
@@ -257,12 +257,12 @@ function ShowStoppingInfo()
     Debug.Notification( "Stopping setting ownership." )
 endFunction
 
-function ShowRunningInfo( string scriptStartNotificationPostfix )
-    Debug.Notification( "Running setting ownership (" + scriptStartNotificationPostfix + " favorites)." )
+function ShowRunningInfo( string asScriptStartNotificationPostfix )
+    Debug.Notification( "Running setting ownership (" + asScriptStartNotificationPostfix + " favorites)." )
 endFunction
 
-function ShowRemainingItemsInfo( int remainingItemsAmount )
-    Debug.Notification( "Remaining items: " + remainingItemsAmount )
+function ShowRemainingItemsInfo( int aiRemainingItemsAmount )
+    Debug.Notification( "Remaining items: " + aiRemainingItemsAmount )
 endFunction
 
 function ShowSkippingInfo()
@@ -281,8 +281,8 @@ function ShowScriptIsAlreadyRunningMessageBox()
     Debug.MessageBox( "The script is already running." )
 endFunction
 
-function ShowResultMessageBox( string resultMessageBoxPrefix, int ownedAmount, string resultMessageBoxPostfix )
-    Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
+function ShowResultMessageBox( string asResultMessageBoxPrefix, int aiOwnedAmount, string asResultMessageBoxPostfix )
+    Debug.MessageBox( asResultMessageBoxPrefix + " " + aiOwnedAmount + " " + asResultMessageBoxPostfix + "." )
 endFunction
 
 int function GetCurrentStackData()
