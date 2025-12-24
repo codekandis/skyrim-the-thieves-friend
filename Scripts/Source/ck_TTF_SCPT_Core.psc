@@ -41,25 +41,26 @@ function Initialize()
     _currentStackAddedAmount   = -1
 endFunction
 
-int function GetExcludedItemNames()
-    int excludedItemNames = JArray.object()
-    JArray.addStr( excludedItemNames, "Septim" )
-    JArray.addStr( excludedItemNames, "Meridia's Beacon" )
-    JArray.addStr( excludedItemNames, "Blue Luminous Wheat" )
-    JArray.addStr( excludedItemNames, "Glowing Red Wheat" )
-    JArray.addStr( excludedItemNames, "Off-Color Wheat" )
-    JArray.addStr( excludedItemNames, "Orange-Encrusted Wheat" )
-    JArray.addStr( excludedItemNames, "Sickly Green Wheat" )
-    JArray.addStr( excludedItemNames, "White Molded Wheat" )
+int function GetExcludedStackNames()
+    int excludedStackNames = JArray.object()
+    JArray.addStr( excludedStackNames, "Septim" )
+    JArray.addStr( excludedStackNames, "Meridia's Beacon" )
+    JArray.addStr( excludedStackNames, "Blue Luminous Wheat" )
+    JArray.addStr( excludedStackNames, "Glowing Red Wheat" )
+    JArray.addStr( excludedStackNames, "Off-Color Wheat" )
+    JArray.addStr( excludedStackNames, "Orange-Encrusted Wheat" )
+    JArray.addStr( excludedStackNames, "Sickly Green Wheat" )
+    JArray.addStr( excludedStackNames, "White Molded Wheat" )
 
-    return excludedItemNames
+    return excludedStackNames
 endFunction
 
-bool function IsInExludedItemNames( int aiExcludedItemNames, string asElement )
+bool function IsInExludedStackNames( int aiExcludedStackNames, string asStackName )
     int n                       = 0
-    int excludedItemsNamesCount = JArray.count( aiExcludedItemNames )
-    while ( n < excludedItemsNamesCount )
-        if ( JArray.getStr( aiExcludedItemNames, n ) == asElement )
+    int excludedStackNamesCount = JArray.count( aiExcludedStackNames )
+    while ( n < excludedStackNamesCount )
+        string excludedStackName = JArray.getStr( aiExcludedStackNames, n )
+        if ( excludedStackName == asStackName )
             return true
         endIf
 
@@ -138,21 +139,21 @@ function SetOwnershipRun( bool abExcludeFavorites )
 
     ObjectReference playerContainer = Game.GetPlayer()
     int ownedAmount                 = 0
-    int excludedItemNames           = GetExcludedItemNames()
+    int excludedStackNames          = GetExcludedStackNames()
 
-    int notificationDivisor     = 10
-    int firstProcessedItemIndex = playerContainer.GetNumItems() - 1
-    _currentStackIndex          = firstProcessedItemIndex
+    int notificationDivisor      = 10
+    int firstProcessedStackIndex = playerContainer.GetNumItems() - 1
+    _currentStackIndex           = firstProcessedStackIndex
     while ( _currentStackIndex >= 0 && _isSetOwnershipStopping == false )
-        bool isFirstProcessedItem        = _currentStackIndex == firstProcessedItemIndex
+        bool isFirstProcessedStack       = _currentStackIndex == firstProcessedStackIndex
         bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor  * notificationDivisor == 0
-        if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
-            ShowRemainingItemsInfo( _currentStackIndex + 1 )
+        if ( isFirstProcessedStack == true || isDivisibleWithoutRemainder == true )
+            ShowRemainingStacksInfo( _currentStackIndex + 1 )
 
             Utility.Wait( 0.01 )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( abExcludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
+        ownedAmount        += ProcessContainerStack( abExcludeFavorites, playerContainer, _currentStackIndex, excludedStackNames )
         _currentStackIndex -= 1
     endWhile
 
@@ -163,18 +164,18 @@ function SetOwnershipRun( bool abExcludeFavorites )
 
     ShowResultMessageBox( resultMessageBoxPrefix, ownedAmount, resultMessageBoxPostfix )
     _isSetOwnershipStopping = false
-    _isSetOwnershipRunning = false
+    _isSetOwnershipRunning  = false
 endFunction
 
-int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, int aiExcludedItemNames )
-    Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
-    if ( containerItem == none )
+int function ProcessContainerStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerStackIndex, int aiExcludedStackNames )
+    Form containerStack = akContainer.GetNthForm( aiContainerStackIndex )
+    if ( containerStack == none )
         return 0
     endIf
 
-    _currentStackName = containerItem.GetName()
+    _currentStackName = containerStack.GetName()
 
-    bool isFavorite = Game.IsObjectFavorited( containerItem )
+    bool isFavorite = Game.IsObjectFavorited( containerStack )
 
     if ( abExcludeFavorites == true && isFavorite == true )
         ShowSkippingInfo()
@@ -182,7 +183,9 @@ int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference
         return 0
     endIf
 
-    if ( IsInExludedItemNames( aiExcludedItemNames, _currentStackName ) == true )
+    bool isExcluded = IsInExludedStackNames( aiExcludedStackNames, _currentStackName )
+
+    if ( isExcluded == true )
         ShowSkippingInfo()
 
         return 0
@@ -190,7 +193,7 @@ int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference
 
     Actor player = Game.GetPlayer()
 
-    _currentStackAmount = akContainer.GetItemCount( containerItem )
+    _currentStackAmount = akContainer.GetItemCount( containerStack )
     if ( _currentStackAmount == 0 )
         return 0
     endIf
@@ -202,7 +205,7 @@ int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference
     while ( currentItemIndex < _currentStackAmount && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
-        ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
+        ObjectReference droppedReference = akContainer.DropObject( containerStack, 1 )
         if ( droppedReference != none )
             droppedReference.DisableNoWait()
 
@@ -233,7 +236,7 @@ int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference
     endWhile
 
     if ( abExcludeFavorites == false && isFavorite == true )
-        PO3_SKSEFunctions.MarkItemAsFavorite( containerItem )
+        PO3_SKSEFunctions.MarkItemAsFavorite( containerStack )
     endIf
 
     _currentStackAmount        = -1
@@ -270,8 +273,8 @@ function ShowRunningInfo( string asScriptStartNotificationPostfix )
     Debug.Notification( "Running setting ownership (" + asScriptStartNotificationPostfix + " favorites)." )
 endFunction
 
-function ShowRemainingItemsInfo( int aiRemainingItemsAmount )
-    Debug.Notification( "Remaining items: " + aiRemainingItemsAmount )
+function ShowRemainingStacksInfo( int aiRemainingStacksAmount )
+    Debug.Notification( "Remaining stacks: " + aiRemainingStacksAmount )
 endFunction
 
 function ShowSkippingInfo()
