@@ -98,7 +98,7 @@ string function GetResultMessageBoxPostfix( int aiOwnedAmount )
 endFunction
 
 function WaitUnderCertainConditions()
-    bool conditionsAreMet = true
+    bool conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     while ( conditionsAreMet == true )
         Utility.Wait( 0.01 )
 
@@ -229,6 +229,10 @@ int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference
 
         _currentStackAddedAmount += 1
     endWhile
+
+    if ( abExcludeFavorites == false && isFavorite == true )
+        PO3_SKSEFunctions.MarkItemAsFavorite( containerItem )
+    endIf
 
     _currentStackAmount        = -1
     _currentStackName          = ""
