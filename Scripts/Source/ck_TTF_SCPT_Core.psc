@@ -172,13 +172,15 @@ int function ProcessContainerItemStack( bool abExcludeFavorites, ObjectReference
         return 0
     endIf
 
+    _currentStackName = containerItem.GetName()
+
     bool isFavorite = Game.IsObjectFavorited( containerItem )
 
     if ( abExcludeFavorites == true && isFavorite == true )
+        ShowSkippingInfo()
+
         return 0
     endIf
-
-    _currentStackName = containerItem.GetName()
 
     if ( IsInExludedItemNames( aiExcludedItemNames, _currentStackName ) == true )
         ShowSkippingInfo()
