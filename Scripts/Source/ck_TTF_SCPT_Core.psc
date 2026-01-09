@@ -159,7 +159,7 @@ function SetOwnershipRun( bool abExcludeFavorites )
     _currentStackIndex           = firstProcessedStackIndex
     while ( _currentStackIndex >= 0 && _isSetOwnershipStopping == false )
         bool isFirstProcessedStack       = _currentStackIndex == firstProcessedStackIndex
-        bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor  * notificationDivisor == 0
+        bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor * notificationDivisor == 0
         if ( isFirstProcessedStack == true || isDivisibleWithoutRemainder == true )
             ShowRemainingStacksInfo( _currentStackIndex + 1 )
 
