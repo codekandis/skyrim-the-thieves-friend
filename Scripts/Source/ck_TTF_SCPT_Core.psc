@@ -6,6 +6,12 @@ string Property ModName
     endFunction
 endProperty
 
+string Property ModLogMessagePrefix
+    string function Get()
+        return "ckTTF"
+    endFunction
+endProperty
+
 bool _isSetOwnershipRunning
 bool Property IsSetOwnershipRunning
     bool function Get()
@@ -39,6 +45,11 @@ function Initialize()
     _currentStackAmount        = -1
     _currentStackDroppedAmount = -1
     _currentStackAddedAmount   = -1
+endFunction
+
+function Log( string asMessage )
+    Debug.Trace( "[" + ModLogMessagePrefix + "] " + asMessage )
+    Debug.Notification( "[" + ModLogMessagePrefix + "] " + asMessage )
 endFunction
 
 int function GetExcludedStackNames()
