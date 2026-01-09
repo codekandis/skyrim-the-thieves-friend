@@ -6,6 +6,12 @@ string Property ModName
     endFunction
 endProperty
 
+string Property ModLogMessagePrefix
+    string function Get()
+        return "ckTTF"
+    endFunction
+endProperty
+
 bool _isSetOwnershipRunning
 bool Property IsSetOwnershipRunning
     bool function Get()
@@ -21,8 +27,8 @@ bool Property IsSetOwnershipStopping
 endProperty
 
 int _currentStackIndex
-int _currentStackAmount
 string _currentStackName
+int _currentStackAmount
 int _currentStackDroppedAmount
 int _currentStackAddedAmount
 
@@ -35,30 +41,39 @@ function Initialize()
     _isSetOwnershipStopping = false
 
     _currentStackIndex         = -1
-    _currentStackAmount        = -1
     _currentStackName          = ""
+    _currentStackAmount        = -1
     _currentStackDroppedAmount = -1
     _currentStackAddedAmount   = -1
 endFunction
 
-string[] function GetExcludedItemNames()
-    string[] excludedItemNames = new string[ 8 ]
-    excludedItemNames[ 0 ]     = "Septim"
-    excludedItemNames[ 1 ]     = "Meridia's Beacon"
-    excludedItemNames[ 2 ]     = "Blue Luminous Wheat"
-    excludedItemNames[ 3 ]     = "Glowing Red Wheat"
-    excludedItemNames[ 4 ]     = "Off-Color Wheat"
-    excludedItemNames[ 5 ]     = "Orange-Encrusted Wheat"
-    excludedItemNames[ 6 ]     = "Sickly Green Wheat"
-    excludedItemNames[ 7 ]     = "White Molded Wheat"
-
-    return excludedItemNames
+function Log( string asMessage )
+    Debug.Trace( "[" + ModLogMessagePrefix + "] " + asMessage )
+    Debug.Notification( "[" + ModLogMessagePrefix + "] " + asMessage )
 endFunction
 
-bool function IsInStringArray( string[] aaArray, string asElement )
-    int n = 0
-    while ( n < aaArray.Length )
-        if ( aaArray[ n ] == asElement )
+int function GetExcludedStackNames()
+    int excludedStackNames = JArray.object()
+    JValue.retain( excludedStackNames )
+
+    JArray.addStr( excludedStackNames, "Septim" )
+    JArray.addStr( excludedStackNames, "Meridia's Beacon" )
+    JArray.addStr( excludedStackNames, "Blue Luminous Wheat" )
+    JArray.addStr( excludedStackNames, "Glowing Red Wheat" )
+    JArray.addStr( excludedStackNames, "Off-Color Wheat" )
+    JArray.addStr( excludedStackNames, "Orange-Encrusted Wheat" )
+    JArray.addStr( excludedStackNames, "Sickly Green Wheat" )
+    JArray.addStr( excludedStackNames, "White Molded Wheat" )
+
+    return excludedStackNames
+endFunction
+
+bool function IsInExludedStackNames( int aiExcludedStackNames, string asStackName )
+    int n                       = 0
+    int excludedStackNamesCount = JArray.count( aiExcludedStackNames )
+    while ( n < excludedStackNamesCount )
+        string excludedStackName = JArray.getStr( aiExcludedStackNames, n )
+        if ( excludedStackName == asStackName )
             return true
         endIf
 
@@ -72,8 +87,8 @@ bool function IsInContainerMode()
     return Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
 endFunction
 
-string function GetScriptStartNotificationPostfix( bool excludeFavorites )
-    if ( excludeFavorites == false )
+string function GetScriptStartNotificationPostfix( bool abExcludeFavorites )
+    if ( abExcludeFavorites == false )
         return "including"
     endIf
 
@@ -97,9 +112,10 @@ string function GetResultMessageBoxPostfix( int aiOwnedAmount )
 endFunction
 
 function WaitUnderCertainConditions()
-    bool conditionsAreMet = true
+    bool conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     while ( conditionsAreMet == true )
-        Utility.Wait( 0.1 )
+        Utility.Wait( 0.01 )
+
         conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     endWhile
 endFunction
@@ -121,7 +137,7 @@ function SetOwnershipStop()
     ShowStoppingInfo()
 endFunction
 
-function SetOwnershipRun( bool excludeFavorites )
+function SetOwnershipRun( bool abExcludeFavorites )
     if ( _isSetOwnershipRunning == true )
         ShowScriptIsAlreadyRunningMessageBox()
 
@@ -131,26 +147,30 @@ function SetOwnershipRun( bool excludeFavorites )
     _isSetOwnershipStopping = false
     _isSetOwnershipRunning  = true
 
-    string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( excludeFavorites )
+    string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( abExcludeFavorites )
     ShowRunningInfo( scriptStartNotificationPostfix )
 
     ObjectReference playerContainer = Game.GetPlayer()
     int ownedAmount                 = 0
-    string[] excludedItemNames      = GetExcludedItemNames()
+    int excludedStackNames          = GetExcludedStackNames()
 
-    int notificationDivisor     = 10
-    int firstProcessedItemIndex = playerContainer.GetNumItems() - 1
-    _currentStackIndex          = firstProcessedItemIndex
+    int notificationDivisor      = 10
+    int firstProcessedStackIndex = playerContainer.GetNumItems() - 1
+    _currentStackIndex           = firstProcessedStackIndex
     while ( _currentStackIndex >= 0 && _isSetOwnershipStopping == false )
-        bool isFirstProcessedItem        = _currentStackIndex == firstProcessedItemIndex
+        bool isFirstProcessedStack       = _currentStackIndex == firstProcessedStackIndex
         bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor  * notificationDivisor == 0
-        if ( isFirstProcessedItem == true || isDivisibleWithoutRemainder == true )
-            ShowRemainingItemsInfo( _currentStackIndex + 1 )
+        if ( isFirstProcessedStack == true || isDivisibleWithoutRemainder == true )
+            ShowRemainingStacksInfo( _currentStackIndex + 1 )
+
+            Utility.Wait( 0.01 )
         endIf
 
-        ownedAmount        += ProcessContainerItemStack( excludeFavorites, playerContainer, _currentStackIndex, excludedItemNames )
+        ownedAmount        += ProcessContainerStack( abExcludeFavorites, playerContainer, _currentStackIndex, excludedStackNames )
         _currentStackIndex -= 1
     endWhile
+
+    JValue.release( excludedStackNames )
 
     _currentStackIndex = -1
 
@@ -159,22 +179,28 @@ function SetOwnershipRun( bool excludeFavorites )
 
     ShowResultMessageBox( resultMessageBoxPrefix, ownedAmount, resultMessageBoxPostfix )
     _isSetOwnershipStopping = false
-    _isSetOwnershipRunning = false
+    _isSetOwnershipRunning  = false
 endFunction
 
-int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference akContainer, int aiContainerItemIndex, string[] aaExcludedItemNames )
-    Form containerItem = akContainer.GetNthForm( aiContainerItemIndex )
-    if ( containerItem == none )
+int function ProcessContainerStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerStackIndex, int aiExcludedStackNames )
+    Form containerStack = akContainer.GetNthForm( aiContainerStackIndex )
+    if ( containerStack == none )
         return 0
     endIf
 
-    if ( excludeFavorites == true && Game.IsObjectFavorited( containerItem ) == true )
+    _currentStackName = containerStack.GetName()
+
+    bool isFavorite = Game.IsObjectFavorited( containerStack )
+
+    if ( abExcludeFavorites == true && isFavorite == true )
+        ShowSkippingInfo()
+
         return 0
     endIf
 
-    _currentStackName = containerItem.GetName()
+    bool isExcluded = IsInExludedStackNames( aiExcludedStackNames, _currentStackName )
 
-    if ( IsInStringArray( aaExcludedItemNames, _currentStackName ) == true )
+    if ( isExcluded == true )
         ShowSkippingInfo()
 
         return 0
@@ -182,7 +208,7 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
 
     Actor player = Game.GetPlayer()
 
-    _currentStackAmount = akContainer.GetItemCount( containerItem )
+    _currentStackAmount = akContainer.GetItemCount( containerStack )
     if ( _currentStackAmount == 0 )
         return 0
     endIf
@@ -194,7 +220,7 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
     while ( currentItemIndex < _currentStackAmount && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
-        ObjectReference droppedReference = akContainer.DropObject( containerItem, 1 )
+        ObjectReference droppedReference = akContainer.DropObject( containerStack, 1 )
         if ( droppedReference != none )
             droppedReference.DisableNoWait()
 
@@ -223,6 +249,10 @@ int function ProcessContainerItemStack( bool excludeFavorites, ObjectReference a
 
         _currentStackAddedAmount += 1
     endWhile
+
+    if ( abExcludeFavorites == false && isFavorite == true )
+        PO3_SKSEFunctions.MarkItemAsFavorite( containerStack )
+    endIf
 
     _currentStackAmount        = -1
     _currentStackName          = ""
@@ -254,12 +284,12 @@ function ShowStoppingInfo()
     Debug.Notification( "Stopping setting ownership." )
 endFunction
 
-function ShowRunningInfo( string scriptStartNotificationPostfix )
-    Debug.Notification( "Running setting ownership (" + scriptStartNotificationPostfix + " favorites)." )
+function ShowRunningInfo( string asScriptStartNotificationPostfix )
+    Debug.Notification( "Running setting ownership (" + asScriptStartNotificationPostfix + " favorites)." )
 endFunction
 
-function ShowRemainingItemsInfo( int remainingItemsAmount )
-    Debug.Notification( "Remaining items: " + remainingItemsAmount )
+function ShowRemainingStacksInfo( int aiRemainingStacksAmount )
+    Debug.Notification( "Remaining stacks: " + aiRemainingStacksAmount )
 endFunction
 
 function ShowSkippingInfo()
@@ -278,8 +308,19 @@ function ShowScriptIsAlreadyRunningMessageBox()
     Debug.MessageBox( "The script is already running." )
 endFunction
 
-function ShowResultMessageBox( string resultMessageBoxPrefix, int ownedAmount, string resultMessageBoxPostfix )
-    Debug.MessageBox( resultMessageBoxPrefix + " " + ownedAmount + " " + resultMessageBoxPostfix + "." )
+function ShowResultMessageBox( string asResultMessageBoxPrefix, int aiOwnedAmount, string asResultMessageBoxPostfix )
+    Debug.MessageBox( asResultMessageBoxPrefix + " " + aiOwnedAmount + " " + asResultMessageBoxPostfix + "." )
+endFunction
+
+int function GetCurrentStackData()
+    int currentStackData = JArray.object()
+    JArray.addInt( currentStackData, _currentStackIndex )
+    JArray.addStr( currentStackData, _currentStackName )
+    JArray.addInt( currentStackData, _currentStackAmount )
+    JArray.addInt( currentStackData, _currentStackDroppedAmount )
+    JArray.addInt( currentStackData, _currentStackAddedAmount )
+
+    return currentStackData
 endFunction
 
 function ShowCurrentIterationDataMessageBox()
@@ -289,6 +330,19 @@ function ShowCurrentIterationDataMessageBox()
         return
     endIf
 
-    Debug.Notification( "Stack Index: " + _currentStackIndex + "; Item Name: " + _currentStackName )
-    Debug.Notification( "Total Amount: " + _currentStackAmount + "; Dropped Amount: " + _currentStackDroppedAmount + "; Added Amount: " + _currentStackAddedAmount )
+    int currentStackData = GetCurrentStackData()
+    while ( \
+        JArray.getInt( currentStackData, 0 ) == -1 \
+        || JArray.getStr( currentStackData, 1 ) == "" \
+        || JArray.getInt( currentStackData, 2 ) == -1 \
+        || JArray.getInt( currentStackData, 3 ) == -1 \
+        || JArray.getInt( currentStackData, 4 ) == -1 \
+    )
+        Utility.Wait( 0.01 )
+
+        currentStackData = GetCurrentStackData()
+    endWhile
+
+    Debug.Notification( "? [" + JArray.getInt( currentStackData, 0 ) + "] " + JArray.getStr( currentStackData, 1 ) )
+    Debug.Notification( "TDA: " + JArray.getInt( currentStackData, 2 ) + " - " + JArray.getInt( currentStackData, 3 ) + " - " + JArray.getInt( currentStackData, 4 ) )
 endFunction

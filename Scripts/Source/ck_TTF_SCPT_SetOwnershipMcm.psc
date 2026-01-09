@@ -159,7 +159,7 @@ function InitializePersistables()
         _setOwnershipRunExcludingFavoritesHotkey = 43
         _setOwnershipRunIncludingFavoritesHotkey = 40
 
-        IsMcmInitialized == true
+        IsMcmInitialized = true
     endIf
 endFunction
 
