@@ -54,6 +54,8 @@ endFunction
 
 int function GetExcludedStackNames()
     int excludedStackNames = JArray.object()
+    JValue.retain( excludedStackNames )
+
     JArray.addStr( excludedStackNames, "Septim" )
     JArray.addStr( excludedStackNames, "Meridia's Beacon" )
     JArray.addStr( excludedStackNames, "Blue Luminous Wheat" )
@@ -167,6 +169,8 @@ function SetOwnershipRun( bool abExcludeFavorites )
         ownedAmount        += ProcessContainerStack( abExcludeFavorites, playerContainer, _currentStackIndex, excludedStackNames )
         _currentStackIndex -= 1
     endWhile
+
+    JValue.release( excludedStackNames )
 
     _currentStackIndex = -1
 
