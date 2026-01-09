@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.3.3] - 2026-01-09
+
+### Added
+
+* prefixed core logging to the Papyrus log and on-screen notifications
+* notifications for skipped favorited inventory stacks
+* restoration of favorite status after processing included favorited stacks using powerofthree's `Papyrus Extender`
+
+### Changed
+
+* migration version mappings and excluded stack names to use JContainers `JArray` objects instead of native string
+  arrays
+* migration version getters renamed to `GetLatestVersion()` and `GetLatestSemVerVersion()`
+* progress information retrieval to use a stack data snapshot and wait for initialized values
+* shorter progress notifications using consistent inventory stack terminology
+* ownership processing function and parameter names to use consistent naming conventions
+* ownership processing to yield periodically when reporting remaining stacks
+
+### Fixed
+
+* unnecessary waiting during ownership processing when menus and the console are closed
+* persistent MCM initialization flag to prevent repeated initialization of default hotkeys
+* premature garbage collection of excluded stack names by retaining the `JArray` during ownership processing and
+  releasing it afterwards
+
+[0.3.3]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.3.2...0.3.3
+
+---
 ## [0.3.2] - 2025-12-19
 
 ### Fixed
