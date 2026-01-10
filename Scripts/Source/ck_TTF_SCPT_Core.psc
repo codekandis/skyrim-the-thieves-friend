@@ -12,6 +12,8 @@ string Property ModLogMessagePrefix
     endFunction
 endProperty
 
+ObjectReference Property ContainerSetOwnership Auto
+
 bool _isSetOwnershipRunning
 bool Property IsSetOwnershipRunning
     bool function Get()
