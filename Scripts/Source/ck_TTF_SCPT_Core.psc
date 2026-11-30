@@ -176,7 +176,7 @@ function SetOwnershipRun( bool abExcludeFavorites )
 
     Form[] playerStacks = PO3_SKSEFunctions.AddAllItemsToArray( player, false, abExcludeFavorites, true )
 
-    if ( playerStacks == none )
+    if ( playerStacks.Length == 0 )
         ShowResultMessageBox( 0 )
 
         _isSetOwnershipRunning  = false
@@ -192,7 +192,7 @@ function SetOwnershipRun( bool abExcludeFavorites )
     int notificationDivisor      = 10
     int firstProcessedStackIndex = playerStacks.Length - 1
     _currentStackIndex           = firstProcessedStackIndex
-    while ( _currentStackIndex >= 0 && _isSetOwnershipStopping == false )
+    while ( _currentStackIndex > -1 && _isSetOwnershipStopping == false )
         bool isFirstProcessedStack       = _currentStackIndex == firstProcessedStackIndex
         bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor * notificationDivisor == 0
 
@@ -247,7 +247,7 @@ int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, Act
 
     Form[] questStacks = PO3_SKSEFunctions.GetQuestItems( akPlayer, false, false )
 
-    if ( questStacks != none && questStacks.Find( akPlayerStack ) >= 0 )
+    if ( questStacks.Length > 0 && questStacks.Find( akPlayerStack ) > -1 )
         ShowSkippingInfo()
 
         return 0
