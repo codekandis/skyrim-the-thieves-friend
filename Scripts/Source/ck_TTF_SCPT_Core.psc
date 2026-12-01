@@ -12,6 +12,8 @@ string Property ModLogMessagePrefix
     endFunction
 endProperty
 
+ObjectReference Property ContainerSetOwnership Auto
+
 bool _isSetOwnershipRunning
 bool Property IsSetOwnershipRunning
     bool function Get()
@@ -68,11 +70,12 @@ int function GetExcludedStackNames()
     return excludedStackNames
 endFunction
 
-bool function IsInExludedStackNames( int aiExcludedStackNames, string asStackName )
+bool function IsInExcludedStackNames( int aiExcludedStackNames, string asStackName )
     int n                       = 0
     int excludedStackNamesCount = JArray.count( aiExcludedStackNames )
     while ( n < excludedStackNamesCount )
         string excludedStackName = JArray.getStr( aiExcludedStackNames, n )
+
         if ( excludedStackName == asStackName )
             return true
         endIf
@@ -112,12 +115,27 @@ string function GetResultMessageBoxPostfix( int aiOwnedAmount )
 endFunction
 
 function WaitUnderCertainConditions()
-    bool conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
-    while ( conditionsAreMet == true )
+    while ( IsInContainerMode() == true && _isSetOwnershipStopping == false )
         Utility.Wait( 0.01 )
-
-        conditionsAreMet = IsInContainerMode() == true && _isSetOwnershipStopping == false
     endWhile
+endFunction
+
+bool function ValidateContainerSetOwnership()
+    if ( ContainerSetOwnership == none )
+        Debug.MessageBox( "Ownership container is not configured." )
+        _isSetOwnershipRunning = false
+
+        return false
+    endIf
+
+    if ( ContainerSetOwnership.GetNumItems() != 0 )
+        Debug.MessageBox( "Ownership container is not empty. Recover its contents before starting." )
+        _isSetOwnershipRunning = false
+
+        return false
+    endIf
+
+    return true
 endFunction
 
 function SetOwnershipStop()
@@ -147,26 +165,44 @@ function SetOwnershipRun( bool abExcludeFavorites )
     _isSetOwnershipStopping = false
     _isSetOwnershipRunning  = true
 
+    if ( ValidateContainerSetOwnership() == false )
+        return
+    endIf
+
     string scriptStartNotificationPostfix = GetScriptStartNotificationPostfix( abExcludeFavorites )
     ShowRunningInfo( scriptStartNotificationPostfix )
 
-    ObjectReference playerContainer = Game.GetPlayer()
-    int ownedAmount                 = 0
-    int excludedStackNames          = GetExcludedStackNames()
+    Actor player = Game.GetPlayer()
+
+    Form[] playerStacks = PO3_SKSEFunctions.AddAllItemsToArray( player, false, abExcludeFavorites, true )
+
+    if ( playerStacks.Length == 0 )
+        ShowResultMessageBox( 0 )
+
+        _isSetOwnershipRunning  = false
+        _isSetOwnershipStopping = false
+
+        return
+    endIf
+
+    int ownedAmount        = 0
+    int excludedStackNames = GetExcludedStackNames()
+    ActorBase playerBase   = player.GetActorBase()
 
     int notificationDivisor      = 10
-    int firstProcessedStackIndex = playerContainer.GetNumItems() - 1
+    int firstProcessedStackIndex = playerStacks.Length - 1
     _currentStackIndex           = firstProcessedStackIndex
-    while ( _currentStackIndex >= 0 && _isSetOwnershipStopping == false )
+    while ( _currentStackIndex > -1 && _isSetOwnershipStopping == false )
         bool isFirstProcessedStack       = _currentStackIndex == firstProcessedStackIndex
         bool isDivisibleWithoutRemainder = ( _currentStackIndex + 1 ) - ( _currentStackIndex + 1 ) / notificationDivisor * notificationDivisor == 0
+
         if ( isFirstProcessedStack == true || isDivisibleWithoutRemainder == true )
             ShowRemainingStacksInfo( _currentStackIndex + 1 )
 
             Utility.Wait( 0.01 )
         endIf
 
-        ownedAmount        += ProcessContainerStack( abExcludeFavorites, playerContainer, _currentStackIndex, excludedStackNames )
+        ownedAmount        += ProcessContainerStack( abExcludeFavorites, player, playerBase, playerStacks[ _currentStackIndex ], excludedStackNames )
         _currentStackIndex -= 1
     endWhile
 
@@ -174,23 +210,26 @@ function SetOwnershipRun( bool abExcludeFavorites )
 
     _currentStackIndex = -1
 
-    string resultMessageBoxPrefix  = GetResultMessageBoxPrefix()
-    string resultMessageBoxPostfix = GetResultMessageBoxPostfix( ownedAmount )
+    ShowResultMessageBox( ownedAmount )
 
-    ShowResultMessageBox( resultMessageBoxPrefix, ownedAmount, resultMessageBoxPostfix )
     _isSetOwnershipStopping = false
     _isSetOwnershipRunning  = false
 endFunction
 
-int function ProcessContainerStack( bool abExcludeFavorites, ObjectReference akContainer, int aiContainerStackIndex, int aiExcludedStackNames )
-    Form containerStack = akContainer.GetNthForm( aiContainerStackIndex )
-    if ( containerStack == none )
+int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, ActorBase akPlayerBase, Form akPlayerStack, int aiExcludedStackNames )
+    if ( akPlayerStack == none )
         return 0
     endIf
 
-    _currentStackName = containerStack.GetName()
+    _currentStackName = akPlayerStack.GetName()
 
-    bool isFavorite = Game.IsObjectFavorited( containerStack )
+    WaitUnderCertainConditions()
+
+    if ( _isSetOwnershipStopping == true )
+        return 0
+    endIf
+
+    bool isFavorite = Game.IsObjectFavorited( akPlayerStack )
 
     if ( abExcludeFavorites == true && isFavorite == true )
         ShowSkippingInfo()
@@ -198,7 +237,7 @@ int function ProcessContainerStack( bool abExcludeFavorites, ObjectReference akC
         return 0
     endIf
 
-    bool isExcluded = IsInExludedStackNames( aiExcludedStackNames, _currentStackName )
+    bool isExcluded = IsInExcludedStackNames( aiExcludedStackNames, _currentStackName )
 
     if ( isExcluded == true )
         ShowSkippingInfo()
@@ -206,52 +245,90 @@ int function ProcessContainerStack( bool abExcludeFavorites, ObjectReference akC
         return 0
     endIf
 
-    Actor player = Game.GetPlayer()
+    Form[] questStacks = PO3_SKSEFunctions.GetQuestItems( akPlayer, false, false )
 
-    _currentStackAmount = akContainer.GetItemCount( containerStack )
+    if ( questStacks.Length > 0 && questStacks.Find( akPlayerStack ) > -1 )
+        ShowSkippingInfo()
+
+        return 0
+    endIf
+
+    _currentStackAmount = akPlayer.GetItemCount( akPlayerStack )
+
     if ( _currentStackAmount == 0 )
         return 0
     endIf
 
-    Form[] droppedReferences = Utility.CreateFormArray( _currentStackAmount, none )
-
     _currentStackDroppedAmount = 0
-    int currentItemIndex       = 0
-    while ( currentItemIndex < _currentStackAmount && _isSetOwnershipStopping == false )
-        WaitUnderCertainConditions()
+    _currentStackAddedAmount   = 0
 
-        ObjectReference droppedReference = akContainer.DropObject( containerStack, 1 )
-        if ( droppedReference != none )
-            droppedReference.DisableNoWait()
+    akPlayer.RemoveItem( akPlayerStack, _currentStackAmount, true, ContainerSetOwnership )
 
-            droppedReferences[ _currentStackDroppedAmount ]  = droppedReference
-            _currentStackDroppedAmount                      += 1
-        endIf
+    int remainingAmount = ContainerSetOwnership.GetItemCount( akPlayerStack )
 
-        currentItemIndex += 1
-    endWhile
+    if ( remainingAmount != _currentStackAmount || akPlayer.GetItemCount( akPlayerStack ) != 0 )
+        Log( "Incomplete stack transfer: " + _currentStackName )
+        _isSetOwnershipStopping = true
+    endIf
 
     int stolenAmount = 0
 
-    _currentStackAddedAmount = 0
-    while ( _currentStackAddedAmount < _currentStackDroppedAmount )
+    while ( remainingAmount > 0 && _isSetOwnershipStopping == false )
         WaitUnderCertainConditions()
 
-        ObjectReference droppedReference = droppedReferences[ _currentStackAddedAmount ] as ObjectReference
+        if ( _isSetOwnershipStopping == false )
+            ObjectReference droppedReference = ContainerSetOwnership.DropObject( akPlayerStack, 1 )
 
-        bool isStolen = ProcessContainerItem( droppedReference )
-        player.AddItem( droppedReference, 1, true )
-        droppedReference.EnableNoWait()
+            if ( droppedReference == none )
+                Log( "Failed to drop: " + _currentStackName )
+                _isSetOwnershipStopping = true
+            else
+                _currentStackDroppedAmount += 1
 
-        if ( isStolen == true )
-            stolenAmount += 1
+                int playerAmountBefore = akPlayer.GetItemCount( akPlayerStack )
+                bool isStolen          = droppedReference.IsOffLimits()
+
+                if ( isStolen == true )
+                    droppedReference.SetActorOwner( akPlayerBase )
+                endIf
+
+                akPlayer.AddItem( droppedReference, 1, true )
+
+                if ( akPlayer.GetItemCount( akPlayerStack ) == playerAmountBefore + 1 )
+                    _currentStackAddedAmount += 1
+
+                    if ( isStolen == true )
+                        stolenAmount += 1
+                    endIf
+                else
+                    Log( "Failed to return dropped reference: " + droppedReference )
+                    _isSetOwnershipStopping = true
+                    Debug.MessageBox( "Failed to return " + _currentStackName + ". Check the internal cell for reference " + droppedReference + "." )
+                endIf
+            endIf
+
+            int previousRemainingAmount = remainingAmount
+            remainingAmount = ContainerSetOwnership.GetItemCount( akPlayerStack )
+
+            if ( remainingAmount != previousRemainingAmount - 1 )
+                Log( "Unexpected container count: " + _currentStackName )
+                _isSetOwnershipStopping = true
+            endIf
         endIf
-
-        _currentStackAddedAmount += 1
     endWhile
 
-    if ( abExcludeFavorites == false && isFavorite == true )
-        PO3_SKSEFunctions.MarkItemAsFavorite( containerStack )
+    if ( remainingAmount > 0 )
+        ContainerSetOwnership.RemoveItem( akPlayerStack, remainingAmount, true, akPlayer )
+    endIf
+
+    if ( ContainerSetOwnership.GetNumItems() != 0 || akPlayer.GetItemCount( akPlayerStack ) != _currentStackAmount )
+        Log( "Incomplete inventory recovery: " + _currentStackName )
+        _isSetOwnershipStopping = true
+        Debug.MessageBox( "Incomplete inventory recovery: " + _currentStackName + ". Check the internal container and cell." )
+    endIf
+
+    if ( isFavorite == true && akPlayer.GetItemCount( akPlayerStack ) > 0 )
+        PO3_SKSEFunctions.MarkItemAsFavorite( akPlayerStack )
     endIf
 
     _currentStackAmount        = -1
@@ -259,25 +336,7 @@ int function ProcessContainerStack( bool abExcludeFavorites, ObjectReference akC
     _currentStackDroppedAmount = -1
     _currentStackAddedAmount   = -1
 
-    if ( stolenAmount == 0 )
-        return 0
-    endIf
-
     return stolenAmount
-endFunction
-
-bool function ProcessContainerItem( ObjectReference akDroppedReference )
-    if ( akDroppedReference == none )
-        return false
-    endIf
-
-    bool isStolen = akDroppedReference.IsOffLimits()
-
-    if ( isStolen == true )
-        akDroppedReference.SetActorOwner( Game.GetPlayer().GetActorBase() )
-    endIf
-
-    return isStolen
 endFunction
 
 function ShowStoppingInfo()
@@ -308,8 +367,10 @@ function ShowScriptIsAlreadyRunningMessageBox()
     Debug.MessageBox( "The script is already running." )
 endFunction
 
-function ShowResultMessageBox( string asResultMessageBoxPrefix, int aiOwnedAmount, string asResultMessageBoxPostfix )
-    Debug.MessageBox( asResultMessageBoxPrefix + " " + aiOwnedAmount + " " + asResultMessageBoxPostfix + "." )
+function ShowResultMessageBox( int aiOwnedAmount )
+    string resultMessageBoxPrefix  = GetResultMessageBoxPrefix()
+    string resultMessageBoxPostfix = GetResultMessageBoxPostfix( aiOwnedAmount )
+    Debug.MessageBox( resultMessageBoxPrefix + " " + aiOwnedAmount + " " + resultMessageBoxPostfix + "." )
 endFunction
 
 int function GetCurrentStackData()
@@ -332,17 +393,38 @@ function ShowCurrentIterationDataMessageBox()
 
     int currentStackData = GetCurrentStackData()
     while ( \
-        JArray.getInt( currentStackData, 0 ) == -1 \
-        || JArray.getStr( currentStackData, 1 ) == "" \
-        || JArray.getInt( currentStackData, 2 ) == -1 \
-        || JArray.getInt( currentStackData, 3 ) == -1 \
-        || JArray.getInt( currentStackData, 4 ) == -1 \
+        _isSetOwnershipRunning == true \
+        && ( \
+            JArray.getInt( currentStackData, 0 ) == -1 \
+            || JArray.getStr( currentStackData, 1 ) == "" \
+            || JArray.getInt( currentStackData, 2 ) == -1 \
+            || JArray.getInt( currentStackData, 3 ) == -1 \
+            || JArray.getInt( currentStackData, 4 ) == -1 \
+        ) \
     )
         Utility.Wait( 0.01 )
 
         currentStackData = GetCurrentStackData()
     endWhile
 
-    Debug.Notification( "? [" + JArray.getInt( currentStackData, 0 ) + "] " + JArray.getStr( currentStackData, 1 ) )
-    Debug.Notification( "TDA: " + JArray.getInt( currentStackData, 2 ) + " - " + JArray.getInt( currentStackData, 3 ) + " - " + JArray.getInt( currentStackData, 4 ) )
+    if ( _isSetOwnershipRunning == false )
+        ShowScriptIsNotRunningMessageBox()
+
+        return
+    endIf
+
+    Debug.Notification( \
+        "? [" \
+        + JArray.getInt( currentStackData, 0 ) \
+        + "] " \
+        + JArray.getStr( currentStackData, 1 ) \
+    )
+    Debug.Notification( \
+        "TDA: " \
+        + JArray.getInt( currentStackData, 2 ) \
+        + " - " \
+        + JArray.getInt( currentStackData, 3 ) \
+        + " - " \
+        + JArray.getInt( currentStackData, 4 ) \
+    )
 endFunction
