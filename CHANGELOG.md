@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+* persistent ownership processing container in a dedicated internal cell, exposed through the `ContainerSetOwnership`
+  property
+* validation of the ownership container before starting processing
+* exclusion of quest item stacks from ownership processing using powerofthree's `Papyrus Extender`
+* inventory count validation, error logging and recovery of remaining container contents on interruption or failure
+
+### Changed
+
+* ownership processing to transfer whole stacks into the internal container, then process and return individual item
+  references without dropping them into the player's surroundings
+* inventory traversal to use a filtered snapshot of eligible stacks instead of querying changing inventory indices
+* ownership assignment to reuse the cached player actor base and count only successfully returned stolen items
+* result message generation and menu waiting logic to use simplified control flow
+
+### Fixed
+
+* array type mismatches when resuming ownership processing after loading a save by checking array lengths instead of
+  comparing arrays against `none`
+* progress notification polling continuing after ownership processing has finished or stopped
+* handling of empty eligible inventories and stop requests before transferring or dropping items
+* restoration of favorite status after interrupted stack processing when items remain in the player inventory
+* spelling of the `IsInExcludedStackNames()` function name
+
+[0.4.0]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.3.3...0.4.0
+
+---
 ## [0.3.3] - 2026-01-09
 
 ### Added
