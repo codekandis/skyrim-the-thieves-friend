@@ -47,6 +47,18 @@ event OnConfigInit()
     endIf
 endEvent
 
+event OnGameReload()
+    parent.OnGameReload()
+
+    RegisterForMenu( "InventoryMenu" )
+endEvent
+
+event OnMenuOpen( string asMenuName )
+    if ( asMenuName == "InventoryMenu" )
+        ShowExclusionHotkey()
+    endIf
+endEvent
+
 event OnPageReset( string asPage )
     SetCursorFillMode( TOP_TO_BOTTOM )
 
@@ -258,6 +270,47 @@ function UpdateToggleExcludedStackHotkey( int aiKeyCode )
     endIf
 
     SetKeyMapOptionValue( _optionToggleExcludedStackHotkey, _toggleExcludedStackHotkey )
+endFunction
+
+function ShowExclusionHotkey()
+    if ( _toggleExcludedStackHotkey <= 0 || UI.IsMenuOpen( "InventoryMenu" ) == false )
+        return
+    endIf
+
+    string menuName  = "InventoryMenu"
+    string panelPath = "_root.Menu_mc.bottomBar.buttonPanel"
+    string fieldPath = panelPath + ".ckTTFHotkey"
+
+    int callback = UICallback.Create( menuName, panelPath + ".createTextField" )
+
+    if ( callback == 0 )
+        return
+    endIf
+
+    UICallback.PushString( callback, "ckTTFHotkey" )
+    UICallback.PushInt( callback, 10000 )
+    UICallback.PushFloat( \
+        callback, \
+        UI.GetFloat( menuName, panelPath + "._width" ) + 16.0 \
+    )
+    UICallback.PushFloat( callback, 0.0 )
+    UICallback.PushFloat( callback, 300.0 )
+    UICallback.PushFloat( callback, 32.0 )
+
+    if ( UICallback.Send( callback ) == false )
+        return
+    endIf
+
+    string keyName = _toggleExcludedStackHotkey as string
+
+    if ( _toggleExcludedStackHotkey == 211 )
+        keyName = "DEL"
+    endIf
+
+    UI.SetBool( menuName, fieldPath + ".selectable", false )
+    UI.SetInt( menuName, fieldPath + ".textColor", 16777215 )
+    UI.SetBool( menuName, fieldPath + ".html", true )
+    UI.SetString( menuName, fieldPath + ".htmlText", "<font face='$EverywhereFont' size='20' color='#FFFFFF'>[" + keyName + "] Toggle Exclusion</font>" )
 endFunction
 
 Form function GetSelectedInventoryStack()
