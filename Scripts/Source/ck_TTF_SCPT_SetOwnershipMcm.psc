@@ -8,6 +8,7 @@ int _showSetOwnershipInfoHotkey
 int _setOwnershipStopHotkey
 int _setOwnershipRunExcludingFavoritesHotkey
 int _setOwnershipRunIncludingFavoritesHotkey
+int _toggleExcludedStackHotkey
 
 int _optionShowSetOwnershipInfo
 int _optionShowSetOwnershipInfoHotkey
@@ -17,6 +18,7 @@ int _optionSetOwnershipRunExcludingFavorites
 int _optionSetOwnershipRunExcludingFavoritesHotkey
 int _optionSetOwnershipRunIncludingFavorites
 int _optionSetOwnershipRunIncludingFavoritesHotkey
+int _optionToggleExcludedStackHotkey
 
 event OnConfigInit()
     ModName = Core.ModName
@@ -39,6 +41,10 @@ event OnConfigInit()
     if ( _setOwnershipRunIncludingFavoritesHotkey != 0 )
         RegisterForKey( _setOwnershipRunIncludingFavoritesHotkey )
     endIf
+
+    if ( _toggleExcludedStackHotkey != 0 )
+        RegisterForKey( _toggleExcludedStackHotkey )
+    endIf
 endEvent
 
 event OnPageReset( string asPage )
@@ -57,6 +63,9 @@ event OnPageReset( string asPage )
 
     _optionSetOwnershipRunIncludingFavorites       = AddTextOption( "Set Ownership (Including Favorites)", "Run" )
     _optionSetOwnershipRunIncludingFavoritesHotkey = AddKeyMapOption( "Hotkey", _setOwnershipRunIncludingFavoritesHotkey )
+
+    AddHeaderOption( "Toggle Exclusion" )
+    _optionToggleExcludedStackHotkey = AddKeyMapOption( "Hotkey", _toggleExcludedStackHotkey )
 endEvent
 
 event OnOptionSelect( int aiOption )
@@ -109,9 +118,25 @@ event OnOptionKeyMapChange( int aiOption, int aiKeyCode, string asConflictContro
 
         return
     endIf
+
+    if ( aiOption == _optionToggleExcludedStackHotkey )
+        UpdateToggleExcludedStackHotkey( aiKeyCode )
+
+        return
+    endIf
 endEvent
 
 event OnKeyDown( int aiKeyCode )
+    if ( aiKeyCode == _toggleExcludedStackHotkey )
+        Form selectedStack = GetSelectedInventoryStack()
+
+        if ( selectedStack != none )
+            Core.ToggleExcludedStack( selectedStack )
+        endIf
+
+        return
+    endIf
+
     if ( Core.IsInMenuMode() == true )
         return
     endIf
@@ -150,6 +175,7 @@ function Initialize()
     _optionSetOwnershipRunExcludingFavoritesHotkey = 0
     _optionSetOwnershipRunIncludingFavorites       = 0
     _optionSetOwnershipRunIncludingFavoritesHotkey = 0
+    _optionToggleExcludedStackHotkey               = 0
 endFunction
 
 function InitializePersistables()
@@ -158,6 +184,7 @@ function InitializePersistables()
         _setOwnershipStopHotkey                  = 27
         _setOwnershipRunExcludingFavoritesHotkey = 43
         _setOwnershipRunIncludingFavoritesHotkey = 40
+        _toggleExcludedStackHotkey               = 211
 
         IsMcmInitialized = true
     endIf
@@ -173,6 +200,8 @@ function UpdateShowSetOwnershipInfoHotkey( int aiKeyCode )
     if ( _showSetOwnershipInfoHotkey != 0 )
         RegisterForKey( _showSetOwnershipInfoHotkey )
     endIf
+
+    SetKeyMapOptionValue( _optionShowSetOwnershipInfoHotkey, _showSetOwnershipInfoHotkey )
 endFunction
 
 function UpdateSetOwnershipStopHotkey( int aiKeyCode )
@@ -185,6 +214,8 @@ function UpdateSetOwnershipStopHotkey( int aiKeyCode )
     if ( _setOwnershipStopHotkey != 0 )
         RegisterForKey( _setOwnershipStopHotkey )
     endIf
+
+    SetKeyMapOptionValue( _optionSetOwnershipStopHotkey, _setOwnershipStopHotkey )
 endFunction
 
 function UpdateSetOwnershipRunExcludingFavoritesHotkey( int aiKeyCode )
@@ -197,6 +228,8 @@ function UpdateSetOwnershipRunExcludingFavoritesHotkey( int aiKeyCode )
     if ( _setOwnershipRunExcludingFavoritesHotkey != 0 )
         RegisterForKey( _setOwnershipRunExcludingFavoritesHotkey )
     endIf
+
+    SetKeyMapOptionValue( _optionSetOwnershipRunExcludingFavoritesHotkey, _setOwnershipRunExcludingFavoritesHotkey )
 endFunction
 
 function UpdateSetOwnershipRunIncludingFavoritesHotkey( int aiKeyCode )
@@ -209,4 +242,34 @@ function UpdateSetOwnershipRunIncludingFavoritesHotkey( int aiKeyCode )
     if ( _setOwnershipRunIncludingFavoritesHotkey != 0 )
         RegisterForKey( _setOwnershipRunIncludingFavoritesHotkey )
     endIf
+
+    SetKeyMapOptionValue( _optionSetOwnershipRunIncludingFavoritesHotkey, _setOwnershipRunIncludingFavoritesHotkey )
+endFunction
+
+function UpdateToggleExcludedStackHotkey( int aiKeyCode )
+    if ( _toggleExcludedStackHotkey != 0 )
+        UnregisterForKey( _toggleExcludedStackHotkey )
+    endIf
+
+    _toggleExcludedStackHotkey = aiKeyCode
+
+    if ( _toggleExcludedStackHotkey != 0 )
+        RegisterForKey( _toggleExcludedStackHotkey )
+    endIf
+
+    SetKeyMapOptionValue( _optionToggleExcludedStackHotkey, _toggleExcludedStackHotkey )
+endFunction
+
+Form function GetSelectedInventoryStack()
+    if ( UI.IsMenuOpen( "InventoryMenu" ) == false )
+        return none
+    endIf
+
+    int formId = UI.GetInt( "InventoryMenu", "_root.Menu_mc.inventoryLists.itemList.selectedEntry.formId" )
+
+    if ( formId == 0 )
+        return none
+    endIf
+
+    return Game.GetFormEx( formId )
 endFunction

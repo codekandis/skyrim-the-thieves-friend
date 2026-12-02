@@ -86,6 +86,14 @@ bool function IsInExcludedStackNames( int aiExcludedStackNames, string asStackNa
     return false
 endFunction
 
+function ToggleExcludedStack( Form akStack )
+    if ( akStack == none )
+        return
+    endIf
+
+    Log( "Selected stack: " + akStack.GetName() + " (" + akStack.GetFormID() + ")" )
+endFunction
+
 bool function IsInMenuMode()
     return Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
 endFunction
