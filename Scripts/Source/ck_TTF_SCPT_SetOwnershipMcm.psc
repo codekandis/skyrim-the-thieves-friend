@@ -281,6 +281,9 @@ function ShowExclusionHotkey()
     string panelPath = "_root.Menu_mc.bottomBar.buttonPanel"
     string fieldPath = panelPath + ".ckTTFHotkey"
 
+    float hintX     = UI.GetFloat( menuName, panelPath + "._width" ) + 16.0
+    float iconWidth = ShowExclusionHotkeyIcon( menuName, panelPath, hintX )
+
     int callback = UICallback.Create( menuName, panelPath + ".createTextField" )
 
     if ( callback == 0 )
@@ -289,10 +292,7 @@ function ShowExclusionHotkey()
 
     UICallback.PushString( callback, "ckTTFHotkey" )
     UICallback.PushInt( callback, 10000 )
-    UICallback.PushFloat( \
-        callback, \
-        UI.GetFloat( menuName, panelPath + "._width" ) + 16.0 \
-    )
+    UICallback.PushFloat( callback, hintX + iconWidth )
     UICallback.PushFloat( callback, 0.0 )
     UICallback.PushFloat( callback, 300.0 )
     UICallback.PushFloat( callback, 32.0 )
@@ -307,10 +307,51 @@ function ShowExclusionHotkey()
         keyName = "DEL"
     endIf
 
+    string labelText = "[" + keyName + "] Toggle Exclusion"
+
+    if ( iconWidth > 0.0 )
+        labelText = "Toggle Exclusion"
+    endIf
+
     UI.SetBool( menuName, fieldPath + ".selectable", false )
     UI.SetInt( menuName, fieldPath + ".textColor", 16777215 )
     UI.SetBool( menuName, fieldPath + ".html", true )
-    UI.SetString( menuName, fieldPath + ".htmlText", "<font face='$EverywhereFont' size='20' color='#FFFFFF'>[" + keyName + "] Toggle Exclusion</font>" )
+    UI.SetString( menuName, fieldPath + ".htmlText", "<font face='$EverywhereFont' size='20' color='#FFFFFF'>" + labelText + "</font>" )
+endFunction
+
+float function ShowExclusionHotkeyIcon( string asMenuName, string asPanelPath, float afX )
+    string buttonPath = asPanelPath + ".button0"
+    string sourcePath = buttonPath + ".buttonArt0"
+    string iconPath   = buttonPath + ".ckTTFHotkeyIcon"
+
+    int callback = UICallback.Create( asMenuName, sourcePath + ".duplicateMovieClip" )
+
+    if ( callback == 0 )
+        return 0.0
+    endIf
+
+    UICallback.PushString( callback, "ckTTFHotkeyIcon" )
+    UICallback.PushInt( callback, 10001 )
+
+    if ( UICallback.Send( callback ) == false )
+        return 0.0
+    endIf
+
+    UI.InvokeInt( asMenuName, iconPath + ".gotoAndStop", _toggleExcludedStackHotkey )
+
+    int frame = UI.GetInt( asMenuName, iconPath + "._currentframe" )
+    float iconWidth = UI.GetFloat( asMenuName, iconPath + "._width" )
+
+    if ( frame != _toggleExcludedStackHotkey || iconWidth <= 0.0 )
+        UI.Invoke( asMenuName, iconPath + ".removeMovieClip" )
+        return 0.0
+    endIf
+
+    UI.SetFloat( asMenuName, iconPath + "._x", afX - UI.GetFloat( asMenuName, buttonPath + "._x" ) )
+    UI.SetFloat( asMenuName, iconPath + "._y", UI.GetFloat( asMenuName, sourcePath + "._y" ) )
+    UI.SetBool( asMenuName, iconPath + "._visible", true )
+
+    return iconWidth + 2.0
 endFunction
 
 Form function GetSelectedInventoryStack()
