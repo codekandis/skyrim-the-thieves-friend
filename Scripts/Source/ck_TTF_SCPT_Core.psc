@@ -28,6 +28,8 @@ bool Property IsSetOwnershipStopping
     endFunction
 endProperty
 
+int _excludedStacks
+
 int _currentStackIndex
 string _currentStackName
 int _currentStackAmount
@@ -54,36 +56,44 @@ function Log( string asMessage )
     Debug.Notification( "[" + ModLogMessagePrefix + "] " + asMessage )
 endFunction
 
-int function GetExcludedStackNames()
-    int excludedStackNames = JArray.object()
-    JValue.retain( excludedStackNames )
+int function GetExcludedStacks()
+    if ( JValue.isArray( _excludedStacks ) == false )
+        _excludedStacks = JValue.retain( \
+            JArray.object() \
+        )
+    endIf
 
-    JArray.addStr( excludedStackNames, "Septim" )
-    JArray.addStr( excludedStackNames, "Meridia's Beacon" )
-    JArray.addStr( excludedStackNames, "Blue Luminous Wheat" )
-    JArray.addStr( excludedStackNames, "Glowing Red Wheat" )
-    JArray.addStr( excludedStackNames, "Off-Color Wheat" )
-    JArray.addStr( excludedStackNames, "Orange-Encrusted Wheat" )
-    JArray.addStr( excludedStackNames, "Sickly Green Wheat" )
-    JArray.addStr( excludedStackNames, "White Molded Wheat" )
-
-    return excludedStackNames
+    return _excludedStacks
 endFunction
 
-bool function IsInExcludedStackNames( int aiExcludedStackNames, string asStackName )
-    int n                       = 0
-    int excludedStackNamesCount = JArray.count( aiExcludedStackNames )
-    while ( n < excludedStackNamesCount )
-        string excludedStackName = JArray.getStr( aiExcludedStackNames, n )
+bool function IsExcludedStack( Form akStack )
+    if ( akStack == none )
+        return false
+    endIf
 
-        if ( excludedStackName == asStackName )
-            return true
-        endIf
+    return JArray.findForm( \
+        GetExcludedStacks(), \
+        akStack \
+    ) > -1
+endFunction
 
-        n += 1
-    endWhile
+bool function ToggleExcludedStack( Form akStack )
+    if ( akStack == none )
+        return false
+    endIf
 
-    return false
+    int excludedStacks = GetExcludedStacks()
+    int stackIndex     = JArray.findForm( excludedStacks, akStack )
+
+    if ( stackIndex > -1 )
+        JArray.eraseIndex( excludedStacks, stackIndex )
+
+        return false
+    endIf
+
+    JArray.addForm( excludedStacks, akStack )
+
+    return true
 endFunction
 
 bool function IsInMenuMode()
@@ -185,9 +195,8 @@ function SetOwnershipRun( bool abExcludeFavorites )
         return
     endIf
 
-    int ownedAmount        = 0
-    int excludedStackNames = GetExcludedStackNames()
-    ActorBase playerBase   = player.GetActorBase()
+    int ownedAmount      = 0
+    ActorBase playerBase = player.GetActorBase()
 
     int notificationDivisor      = 10
     int firstProcessedStackIndex = playerStacks.Length - 1
@@ -202,11 +211,9 @@ function SetOwnershipRun( bool abExcludeFavorites )
             Utility.Wait( 0.01 )
         endIf
 
-        ownedAmount        += ProcessContainerStack( abExcludeFavorites, player, playerBase, playerStacks[ _currentStackIndex ], excludedStackNames )
+        ownedAmount        += ProcessContainerStack( abExcludeFavorites, player, playerBase, playerStacks[ _currentStackIndex ] )
         _currentStackIndex -= 1
     endWhile
-
-    JValue.release( excludedStackNames )
 
     _currentStackIndex = -1
 
@@ -216,12 +223,10 @@ function SetOwnershipRun( bool abExcludeFavorites )
     _isSetOwnershipRunning  = false
 endFunction
 
-int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, ActorBase akPlayerBase, Form akPlayerStack, int aiExcludedStackNames )
+int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, ActorBase akPlayerBase, Form akPlayerStack )
     if ( akPlayerStack == none )
         return 0
     endIf
-
-    _currentStackName = akPlayerStack.GetName()
 
     WaitUnderCertainConditions()
 
@@ -229,7 +234,8 @@ int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, Act
         return 0
     endIf
 
-    bool isFavorite = Game.IsObjectFavorited( akPlayerStack )
+    _currentStackName = akPlayerStack.GetName()
+    bool isFavorite   = Game.IsObjectFavorited( akPlayerStack )
 
     if ( abExcludeFavorites == true && isFavorite == true )
         ShowSkippingInfo()
@@ -237,7 +243,7 @@ int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, Act
         return 0
     endIf
 
-    bool isExcluded = IsInExcludedStackNames( aiExcludedStackNames, _currentStackName )
+    bool isExcluded = IsExcludedStack( akPlayerStack )
 
     if ( isExcluded == true )
         ShowSkippingInfo()
@@ -308,7 +314,7 @@ int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, Act
             endIf
 
             int previousRemainingAmount = remainingAmount
-            remainingAmount = ContainerSetOwnership.GetItemCount( akPlayerStack )
+            remainingAmount             = ContainerSetOwnership.GetItemCount( akPlayerStack )
 
             if ( remainingAmount != previousRemainingAmount - 1 )
                 Log( "Unexpected container count: " + _currentStackName )
