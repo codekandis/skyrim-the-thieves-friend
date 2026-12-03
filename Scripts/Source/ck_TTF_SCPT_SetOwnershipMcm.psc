@@ -112,7 +112,7 @@ event OnOptionKeyMapChange( int aiOption, int aiKeyCode, string asConflictContro
 endEvent
 
 event OnKeyDown( int aiKeyCode )
-    if ( Core.IsInContainerMode() == true )
+    if ( Core.IsInMenuMode() == true )
         return
     endIf
 

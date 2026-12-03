@@ -86,7 +86,7 @@ bool function IsInExcludedStackNames( int aiExcludedStackNames, string asStackNa
     return false
 endFunction
 
-bool function IsInContainerMode()
+bool function IsInMenuMode()
     return Utility.IsInMenuMode() == true || UI.IsMenuOpen( "Console" ) == true
 endFunction
 
@@ -115,7 +115,7 @@ string function GetResultMessageBoxPostfix( int aiOwnedAmount )
 endFunction
 
 function WaitUnderCertainConditions()
-    while ( IsInContainerMode() == true && _isSetOwnershipStopping == false )
+    while ( IsInMenuMode() == true && _isSetOwnershipStopping == false )
         Utility.Wait( 0.01 )
     endWhile
 endFunction
