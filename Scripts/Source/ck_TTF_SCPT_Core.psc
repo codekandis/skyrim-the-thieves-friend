@@ -28,6 +28,8 @@ bool Property IsSetOwnershipStopping
     endFunction
 endProperty
 
+int _excludedStacks
+
 int _currentStackIndex
 string _currentStackName
 int _currentStackAmount
@@ -86,12 +88,44 @@ bool function IsInExcludedStackNames( int aiExcludedStackNames, string asStackNa
     return false
 endFunction
 
-function ToggleExcludedStack( Form akStack )
-    if ( akStack == none )
-        return
+int function GetExcludedStacks()
+    if ( JValue.isArray( _excludedStacks ) == false )
+        _excludedStacks = JValue.retain( \
+            JArray.object() \
+        )
     endIf
 
-    Log( "Selected stack: " + akStack.GetName() + " (" + akStack.GetFormID() + ")" )
+    return _excludedStacks
+endFunction
+
+bool function IsExcludedStack( Form akStack )
+    if ( akStack == none )
+        return false
+    endIf
+
+    return JArray.findForm( \
+        GetExcludedStacks(), \
+        akStack \
+    ) > -1
+endFunction
+
+bool function ToggleExcludedStack( Form akStack )
+    if ( akStack == none )
+        return false
+    endIf
+
+    int excludedStacks = GetExcludedStacks()
+    int stackIndex     = JArray.findForm( excludedStacks, akStack )
+
+    if ( stackIndex > -1 )
+        JArray.eraseIndex( excludedStacks, stackIndex )
+
+        return false
+    endIf
+
+    JArray.addForm( excludedStacks, akStack )
+
+    return true
 endFunction
 
 bool function IsInMenuMode()
@@ -316,7 +350,7 @@ int function ProcessContainerStack( bool abExcludeFavorites, Actor akPlayer, Act
             endIf
 
             int previousRemainingAmount = remainingAmount
-            remainingAmount = ContainerSetOwnership.GetItemCount( akPlayerStack )
+            remainingAmount             = ContainerSetOwnership.GetItemCount( akPlayerStack )
 
             if ( remainingAmount != previousRemainingAmount - 1 )
                 Log( "Unexpected container count: " + _currentStackName )
