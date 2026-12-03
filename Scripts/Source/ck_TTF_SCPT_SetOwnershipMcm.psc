@@ -22,6 +22,25 @@ int _optionSetOwnershipRunIncludingFavorites
 int _optionSetOwnershipRunIncludingFavoritesHotkey
 int _optionToggleExcludedStackHotkey
 
+int function GetSupportedExclusionMenuNames()
+    int supportedExclusionMenuNames = JArray.object()
+    JValue.retain( supportedExclusionMenuNames )
+
+    JArray.addStr( supportedExclusionMenuNames, "InventoryMenu" )
+    JArray.addStr( supportedExclusionMenuNames, "ContainerMenu" )
+
+    return supportedExclusionMenuNames
+endFunction
+
+bool function IsInSupportedExclusionMenuNames( string asMenuName )
+    int supportedExclusionMenuNames = GetSupportedExclusionMenuNames()
+    bool isSupported                = JArray.findStr( supportedExclusionMenuNames, asMenuName ) > -1
+
+    JValue.release( supportedExclusionMenuNames )
+
+    return isSupported
+endFunction
+
 event OnConfigInit()
     ModName = Core.ModName
 
@@ -52,26 +71,38 @@ endEvent
 event OnGameReload()
     parent.OnGameReload()
 
-    RegisterForMenu( "InventoryMenu" )
+    int supportedExclusionMenuNames = GetSupportedExclusionMenuNames()
+    int menuCount                   = JArray.count( supportedExclusionMenuNames )
+    int n                           = 0
+
+    while ( n < menuCount )
+        RegisterForMenu( \
+            JArray.getStr( supportedExclusionMenuNames, n ) \
+        )
+
+        n += 1
+    endWhile
+
+    JValue.release( supportedExclusionMenuNames )
 endEvent
 
 event OnMenuOpen( string asMenuName )
-    if ( asMenuName != "InventoryMenu" || _toggleExcludedStackHotkey <= 0 )
+    if ( IsInSupportedExclusionMenuNames( asMenuName ) == false || _toggleExcludedStackHotkey <= 0 )
         return
     endIf
 
     int sessionId           = ReserveInventoryMenuSession()
     _inventoryMenuSessionId = sessionId
 
-    CreateExclusionHotkey()
+    CreateExclusionHotkey( asMenuName )
 
     int previousFormId = -1
 
-    while ( sessionId == _inventoryMenuSessionId && UI.IsMenuOpen( "InventoryMenu" ) )
-        int formId = UI.GetInt( "InventoryMenu", "_root.Menu_mc.inventoryLists.itemList.selectedEntry.formId" )
+    while ( sessionId == _inventoryMenuSessionId && UI.IsMenuOpen( asMenuName ) )
+        int formId = UI.GetInt( asMenuName, "_root.Menu_mc.inventoryLists.itemList.selectedEntry.formId" )
 
         if ( formId != previousFormId )
-            UpdateExclusionHotkeyLabel()
+            UpdateExclusionHotkeyLabel( asMenuName )
 
             previousFormId = formId
         endIf
@@ -83,7 +114,7 @@ event OnMenuOpen( string asMenuName )
 endEvent
 
 event OnMenuClose( string asMenuName )
-    if ( asMenuName == "InventoryMenu" )
+    if ( IsInSupportedExclusionMenuNames( asMenuName ) == true )
         _inventoryMenuSessionId = -1
     endIf
 endEvent
@@ -169,13 +200,30 @@ endEvent
 
 event OnKeyDown( int aiKeyCode )
     if ( aiKeyCode == _toggleExcludedStackHotkey )
-        Form selectedStack = GetSelectedInventoryStack()
+        int supportedExclusionMenuNames = GetSupportedExclusionMenuNames()
+        int n                           = JArray.count( supportedExclusionMenuNames ) - 1
 
-        if ( selectedStack != none )
-            bool isExcluded = Core.ToggleExcludedStack( selectedStack )
+        while ( n > -1 )
+            string menuName = JArray.getStr( supportedExclusionMenuNames, n )
 
-            SetExclusionHotkeyLabel( isExcluded )
-        endIf
+            if ( UI.IsMenuOpen( menuName ) == true )
+                Form selectedStack = GetSelectedInventoryStack( menuName )
+
+                if ( selectedStack != none )
+                    bool isExcluded = Core.ToggleExcludedStack( selectedStack )
+
+                    SetExclusionHotkeyLabel( menuName, isExcluded )
+                endIf
+
+                JValue.release( supportedExclusionMenuNames )
+
+                return
+            endIf
+
+            n -= 1
+        endWhile
+
+        JValue.release( supportedExclusionMenuNames )
 
         return
     endIf
@@ -333,19 +381,18 @@ function ReleaseInventoryMenuSession( int aiSessionId )
     )
 endFunction
 
-function CreateExclusionHotkey()
-    if ( _toggleExcludedStackHotkey <= 0 || UI.IsMenuOpen( "InventoryMenu" ) == false )
+function CreateExclusionHotkey( string asMenuName )
+    if ( UI.IsMenuOpen( asMenuName ) == false || _toggleExcludedStackHotkey <= 0 )
         return
     endIf
 
-    string menuName  = "InventoryMenu"
     string panelPath = "_root.Menu_mc.bottomBar.buttonPanel"
     string fieldPath = panelPath + ".ckTtfExcludedStackHotkey"
 
     float hintX     = 460.0
-    float iconWidth = CreateExclusionHotkeyIcon( menuName, panelPath, hintX )
+    float iconWidth = CreateExclusionHotkeyIcon( asMenuName, panelPath, hintX )
 
-    int callback = UICallback.Create( menuName, panelPath + ".createTextField" )
+    int callback = UICallback.Create( asMenuName, panelPath + ".createTextField" )
 
     if ( callback == 0 )
         return
@@ -362,41 +409,40 @@ function CreateExclusionHotkey()
         return
     endIf
 
-    UI.SetBool( menuName, fieldPath + ".selectable", false )
-    UI.SetInt( menuName, fieldPath + ".textColor", 16777215 )
-    UI.SetBool( menuName, fieldPath + ".html", true )
-    UI.SetString( menuName, fieldPath + ".autoSize", "left" )
+    UI.SetBool( asMenuName, fieldPath + ".selectable", false )
+    UI.SetInt( asMenuName, fieldPath + ".textColor", 16777215 )
+    UI.SetBool( asMenuName, fieldPath + ".html", true )
+    UI.SetString( asMenuName, fieldPath + ".autoSize", "left" )
 
-    UpdateExclusionHotkeyLabel()
+    UpdateExclusionHotkeyLabel( asMenuName )
 endFunction
 
-function UpdateExclusionHotkeyLabel()
-    if ( UI.IsMenuOpen( "InventoryMenu" ) == false )
+function UpdateExclusionHotkeyLabel( string asMenuName )
+    if ( UI.IsMenuOpen( asMenuName ) == false )
         return
     endIf
 
-    string menuName  = "InventoryMenu"
     string panelPath = "_root.Menu_mc.bottomBar.buttonPanel"
     string fieldPath = panelPath + ".ckTtfExcludedStackHotkey"
     string iconPath  = panelPath + ".button0.ckTtfExcludedStackHotkeyIcon"
 
-    Form selectedStack = GetSelectedInventoryStack()
+    Form selectedStack = GetSelectedInventoryStack( asMenuName )
     bool isVisible     = selectedStack != none
 
-    UI.SetBool( menuName, fieldPath + "._visible", isVisible )
-    UI.SetBool( menuName, iconPath + "._visible", isVisible )
+    UI.SetBool( asMenuName, fieldPath + "._visible", isVisible )
+    UI.SetBool( asMenuName, iconPath + "._visible", isVisible )
 
     if ( isVisible == false )
         return
     endIf
 
     SetExclusionHotkeyLabel( \
+        asMenuName, \
         Core.IsExcludedStack( selectedStack ) \
     )
 endFunction
 
-function SetExclusionHotkeyLabel( bool abIsExcluded )
-    string menuName  = "InventoryMenu"
+function SetExclusionHotkeyLabel( string asMenuName, bool abIsExcluded )
     string panelPath = "_root.Menu_mc.bottomBar.buttonPanel"
     string fieldPath = panelPath + ".ckTtfExcludedStackHotkey"
     string iconPath  = panelPath + ".button0.ckTtfExcludedStackHotkeyIcon"
@@ -407,7 +453,7 @@ function SetExclusionHotkeyLabel( bool abIsExcluded )
         labelText = "Include"
     endIf
 
-    if ( UI.GetFloat( menuName, iconPath + "._width" ) <= 0.0 )
+    if ( UI.GetFloat( asMenuName, iconPath + "._width" ) <= 0.0 )
         string keyName = _toggleExcludedStackHotkey as string
 
         if ( _toggleExcludedStackHotkey == 211 )
@@ -417,7 +463,7 @@ function SetExclusionHotkeyLabel( bool abIsExcluded )
         labelText = "[" + keyName + "] " + labelText
     endIf
 
-    UI.SetString( menuName, fieldPath + ".htmlText", "<font face='$EverywhereFont' size='20' color='#FFFFFF'>" + labelText + "</font>" )
+    UI.SetString( asMenuName, fieldPath + ".htmlText", "<font face='$EverywhereFont' size='20' color='#FFFFFF'>" + labelText + "</font>" )
 
 endFunction
 
@@ -464,12 +510,12 @@ float function CreateExclusionHotkeyIcon( string asMenuName, string asPanelPath,
     return iconWidth + 2.0
 endFunction
 
-Form function GetSelectedInventoryStack()
-    if ( UI.IsMenuOpen( "InventoryMenu" ) == false )
+Form function GetSelectedInventoryStack( string asMenuName )
+    if ( UI.IsMenuOpen( asMenuName ) == false )
         return none
     endIf
 
-    int formId = UI.GetInt( "InventoryMenu", "_root.Menu_mc.inventoryLists.itemList.selectedEntry.formId" )
+    int formId = UI.GetInt( asMenuName, "_root.Menu_mc.inventoryLists.itemList.selectedEntry.formId" )
 
     if ( formId == 0 )
         return none
