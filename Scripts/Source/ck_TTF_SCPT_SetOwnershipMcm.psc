@@ -342,7 +342,7 @@ function CreateExclusionHotkey()
     string panelPath = "_root.Menu_mc.bottomBar.buttonPanel"
     string fieldPath = panelPath + ".ckTtfExcludedStackHotkey"
 
-    float hintX     = UI.GetFloat( menuName, panelPath + "._width" ) + 16.0
+    float hintX     = 460.0
     float iconWidth = CreateExclusionHotkeyIcon( menuName, panelPath, hintX )
 
     int callback = UICallback.Create( menuName, panelPath + ".createTextField" )
@@ -365,6 +365,7 @@ function CreateExclusionHotkey()
     UI.SetBool( menuName, fieldPath + ".selectable", false )
     UI.SetInt( menuName, fieldPath + ".textColor", 16777215 )
     UI.SetBool( menuName, fieldPath + ".html", true )
+    UI.SetString( menuName, fieldPath + ".autoSize", "left" )
 
     UpdateExclusionHotkeyLabel()
 endFunction
@@ -417,6 +418,7 @@ function SetExclusionHotkeyLabel( bool abIsExcluded )
     endIf
 
     UI.SetString( menuName, fieldPath + ".htmlText", "<font face='$EverywhereFont' size='20' color='#FFFFFF'>" + labelText + "</font>" )
+
 endFunction
 
 float function CreateExclusionHotkeyIcon( string asMenuName, string asPanelPath, float afX )
