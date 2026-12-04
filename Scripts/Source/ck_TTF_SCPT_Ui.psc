@@ -1,4 +1,4 @@
-scriptName ck_TTF_SCPT_SetOwnershipMcm extends SKI_ConfigBase
+scriptName ck_TTF_SCPT_Ui extends SKI_ConfigBase
 
 ck_TTF_SCPT_Core Property Core Auto
 
