@@ -9,6 +9,7 @@ int function GetVersionMappings()
     JArray.addStr( versionMappings, "0.3.2" )
     JArray.addStr( versionMappings, "0.3.3" )
     JArray.addStr( versionMappings, "0.4.0" )
+    JArray.addStr( versionMappings, "0.5.0" )
 
     return versionMappings
 endFunction

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.5.0] - 2026-12-04
+
+### Added
+
+* persistent, form-based stack exclusions stored in the savegame using JContainers
+* configurable MCM hotkey (Delete by default) for toggling exclusions directly in inventory and container menus
+* selection-aware exclusion hotkey hint with a SkyUI key icon and dynamically updated Include/Exclude label
+
+### Changed
+
+* ownership processing to use persistent stack exclusions instead of predefined item names
+* UI script renamed from `ck_TTF_SCPT_SetOwnershipMcm` to `ck_TTF_SCPT_Ui`, including its quest attachment
+* menu mode detection renamed to `IsInMenuMode()`
+
+### Removed
+
+* hardcoded, language-dependent item name exclusions
+
+[0.5.0]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.4.0...0.5.0
+
+---
 ## [0.4.0] - 2026-12-01
 
 ### Added
