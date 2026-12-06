@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog 1.1.0][xtlink-keep-a-changelog]
 and this project adheres to [Semantic Versioning 2.0.0][xtlink-semantic-versioning].
 
+## [0.6.0] - 2026-12-06
+
+### Added
+
+* dependency on Steelfeathers Papyrus Extensions for direct inventory ownership assignment
+
+### Changed
+
+* ownership processing to assign ownership directly to inventory stacks using `SetFormActorOwner()`, without moving
+  items
+* result messages to report processed stacks instead of individual items whose ownership has changed
+* remaining-stack notifications to use intervals of 50 instead of 10
+* current stack information to report the stack amount without dropped and returned item counts
+
+### Removed
+
+* internal ownership processing cell, container, placed container reference and associated quest property
+* container validation, inventory transfers, individual item drops and re-additions, and inventory recovery checks
+* favorite restoration and dropped and returned item counters
+
+[0.6.0]: https://github.com/codekandis/skyrim-mod-the-thieves-friend/compare/0.5.0...0.6.0
+
+---
 ## [0.5.0] - 2026-12-04
 
 ### Added
